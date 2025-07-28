@@ -10,6 +10,7 @@ use App\Infrastructure\Services\AuthService;
 use App\Infrastructure\Services\UserService;
 use App\Infrastructure\Services\PromotionService;
 use App\Application\Services\AuthServiceInterface;
+use App\Application\Services\MessageServiceInterface;
 use App\Application\Services\UserServiceInterface;
 use App\Infrastructure\Services\UserManageService;
 use App\Domain\Repositories\UserRepositoryInterface;
@@ -27,6 +28,7 @@ use App\Domain\Repositories\ChatMessageRepositoryInterface;
 use App\Infrastructure\Repositories\EloquentUserRepository;
 use App\Infrastructure\Repositories\EloquentRefTokenRepository;
 use App\Domain\Repositories\ChatConversationRepositoryInterface;
+use App\Domain\Repositories\MessageRepositoryInterface;
 use App\Infrastructure\Repositories\EloquentUserManageRepository;
 use App\Domain\Repositories\PasswordResetTokenRepositoryInterface;
 use App\Domain\Repositories\RolePermissionRepositoryInterface;
@@ -35,9 +37,11 @@ use App\Domain\Repositories\RoomUserRepositoryInterface;
 use App\Infrastructure\Repositories\EloquentChatMessageRepository;
 use App\Infrastructure\Repositories\EloquentChatConversationRepository;
 use App\Infrastructure\Repositories\EloquentPasswordResetTokenRepository;
+use App\Infrastructure\Repositories\MessageRepository;
 use App\Infrastructure\Repositories\RolePermissionRepository;
 use App\Infrastructure\Repositories\RoomRepository;
 use App\Infrastructure\Repositories\RoomUserRepository;
+use App\Infrastructure\Services\MessageService;
 use App\Models\RoomUser;
 
 class AppServiceProvider extends ServiceProvider
@@ -74,6 +78,8 @@ class AppServiceProvider extends ServiceProvider
         // Chat
         $this->app->bind(RoomRepositoryInterface::class, RoomRepository::class);
         $this->app->bind(RoomUserRepositoryInterface::class, RoomUserRepository::class);
+        $this->app->bind(MessageRepositoryInterface::class, MessageRepository::class);
+        $this->app->bind(MessageServiceInterface::class, concrete: MessageService::class);
     }
 
     /**

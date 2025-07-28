@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Client\ProfileController;
+use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\RoomController;
 
 // Authenticated user info
@@ -32,4 +33,7 @@ Route::middleware(['auth:api'])
         Route::patch('/update-language', [AuthController::class, 'updateLanguage']);
         Route::post('/rooms', [RoomController::class, 'createRoom']);
         Route::post('/rooms/{room}/members', [RoomController::class, 'addMembers']);
+        Route::post('/messages', [RoomController::class, 'send']);
+        //
+        Route::get('/rooms/{id}/messages', [MessageController::class, 'listMess']);
     });

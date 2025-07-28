@@ -4,16 +4,19 @@ namespace App\Http\Controllers\Api;
 
 use App\Application\UseCases\Chat\AddRoomMembersUseCase;
 use App\Application\UseCases\Chat\CreateRoomUseCase;
+use App\Application\UseCases\Messages\SendMessageUseCase;
 use App\Helpers\ApiResponse;
 use App\Helpers\DomainException;
 use App\Http\Requests\Chat\AddMembersRequest;
 use App\Http\Requests\Chat\CreateRoomRequest;
+use App\Http\Requests\Chat\SendMessageRequest;
 
 class RoomController
 {
     public function __construct(
         protected CreateRoomUseCase $createRoomUseCase,
-        protected AddRoomMembersUseCase $addMembersUseCase
+        protected AddRoomMembersUseCase $addMembersUseCase,
+        protected SendMessageUseCase $sendMessageUseCase
     ) {}
 
     public function createRoom(CreateRoomRequest $request)
@@ -35,6 +38,16 @@ class RoomController
             $userIds = $data['user_ids'];
             $addedUsers = $this->addMembersUseCase->execute($roomId, $userIds);
             return ApiResponse::success($addedUsers);
+        } catch (DomainException $e) {
+            return ApiResponse::fail($e->getMessage());
+        }
+    }
+
+    public function send(SendMessageRequest $request)
+    {
+        try {
+            $message = $this->sendMessageUseCase->execute($request->validated());
+            return ApiResponse::success($message->toArray());
         } catch (DomainException $e) {
             return ApiResponse::fail($e->getMessage());
         }

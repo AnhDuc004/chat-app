@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Domain\Entities;
+
+class MessageEntity
+{
+    public function __construct(
+        private ?int $id,
+        private int $room_id,
+        private int $user_id,
+        private string $content,
+        private string $type = 'text',
+        private string $status = 'sent',
+        private ?array $metadata = null,
+        private ?\DateTime $sent_at = null,
+        private ?\DateTime $created_at = null,
+        private ?\DateTime $updated_at = null,
+    ) {}
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getRoomId(): int
+    {
+        return $this->room_id;
+    }
+
+    public function getUserId(): int
+    {
+        return $this->user_id;
+    }
+
+    public function getContent(): string
+    {
+        return $this->content;
+    }
+
+    public function getType(): string
+    {
+        return $this->type;
+    }
+
+    public function getStatus(): string
+    {
+        return $this->status;
+    }
+
+    public function getMetadata(): ?array
+    {
+        return $this->metadata;
+    }
+
+    public function getSentAt(): ?\DateTime
+    {
+        return $this->sent_at;
+    }
+
+    public function getCreatedAt(): ?\DateTime
+    {
+        return $this->created_at;
+    }
+
+    public function getUpdatedAt(): ?\DateTime
+    {
+        return $this->updated_at;
+    }
+
+    public function toArray(): array
+    {
+        return [
+            'id' => $this->getId(),
+            'room_id' => $this->getRoomId(),
+            'user_id' => $this->getUserId(),
+            'content' => $this->getContent(),
+            'type' => $this->getType(),
+            'status' => $this->getStatus(),
+            'metadata' => $this->getMetadata(),
+            'sent_at' => $this->getSentAt()?->format('Y-m-d H:i:s'),
+            'created_at' => $this->getCreatedAt()?->format('Y-m-d H:i:s'),
+            'updated_at' => $this->getUpdatedAt()?->format('Y-m-d H:i:s'),
+        ];
+    }
+}

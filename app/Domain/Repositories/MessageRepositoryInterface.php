@@ -1,0 +1,12 @@
+<?php
+
+namespace App\Domain\Repositories;
+
+use App\Domain\Entities\MessageEntity;
+
+interface MessageRepositoryInterface
+{
+    public function save(MessageEntity $message): MessageEntity;
+
+    public function getByRoomId(int $roomId, int $perPage);
+}
