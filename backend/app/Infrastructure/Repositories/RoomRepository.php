@@ -4,6 +4,7 @@ namespace App\Infrastructure\Repositories;
 
 use App\Domain\Entities\RoomEntity;
 use App\Domain\Repositories\RoomRepositoryInterface;
+use App\Models\Message;
 use App\Models\Room;
 use Illuminate\Support\Facades\DB;
 
@@ -50,6 +51,22 @@ class RoomRepository implements RoomRepositoryInterface
             return null;
         }
         return $this->toEntity($room);
+    }
+
+    public function getRoomsForUserWithLastMessage(int $userId)
+    {
+        return Room::with([
+            'lastMessage',
+            'users' => fn($q) => $q->select('users.id', 'users.first_name', 'users.last_name', 'users.avatar'),
+        ])
+            ->whereHas('users', fn($q) => $q->where('user_id', $userId))
+            ->orderByDesc(
+                Message::select('created_at')
+                    ->whereColumn('room_id', 'rooms.id')
+                    ->latest()
+                    ->limit(1)
+            )
+            ->get();
     }
 
     private function toEntity(Room $room): RoomEntity

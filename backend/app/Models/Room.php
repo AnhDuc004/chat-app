@@ -29,4 +29,9 @@ class Room extends Model
             ->withTimestamps()
             ->withPivot(['last_read_at', 'is_muted', 'is_hidden', 'is_left']);
     }
+
+    public function lastMessage()
+    {
+        return $this->hasOne(Message::class)->latestOfMany();
+    }
 }

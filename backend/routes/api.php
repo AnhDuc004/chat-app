@@ -33,7 +33,8 @@ Route::middleware(['auth:api'])
         Route::patch('/update-language', [AuthController::class, 'updateLanguage']);
         Route::post('/rooms', [RoomController::class, 'createRoom']);
         Route::post('/rooms/{room}/members', [RoomController::class, 'addMembers']);
-        Route::post('/messages', [RoomController::class, 'send']);
+        Route::get('/rooms', [RoomController::class, 'listRooms']);
         //
         Route::get('/rooms/{id}/messages', [MessageController::class, 'listMess']);
+        Route::post('/messages', [RoomController::class, 'send']);
     });
