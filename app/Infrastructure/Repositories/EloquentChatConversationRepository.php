@@ -99,8 +99,8 @@ class EloquentChatConversationRepository implements ChatConversationRepositoryIn
                 'id' => $model->user1->id,
                 'first_name' => $model->user1->first_name,
                 'last_name' => $model->user1->last_name,
-                'profile_img' => $model->user1->profile_img
-                    ? asset('storage/profile_images/' . $model->user1->profile_img)
+                'avatar' => $model->user1->avatar
+                    ? asset('storage/avatar/' . $model->user1->avatar)
                     : null,
             ]
             : null;
@@ -110,8 +110,8 @@ class EloquentChatConversationRepository implements ChatConversationRepositoryIn
                 'id' => $model->user2->id,
                 'first_name' => $model->user2->first_name,
                 'last_name' => $model->user2->last_name,
-                'profile_img' => $model->user2->profile_img
-                    ? asset('storage/profile_images/' . $model->user2->profile_img)
+                'avatar' => $model->user2->avatar
+                    ? asset('storage/avatar/' . $model->user2->avatar)
                     : null,
             ]
             : null;

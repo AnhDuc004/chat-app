@@ -22,10 +22,10 @@ class UpdateProfileUseCase
             $oldImg = $user->getProfileImg();
             $newFilename = $this->storageService->storeProfileImage(
                 $profileImg,
-                'profile_images',
+                'avatar',
                 $oldImg
             );
-            $data['profile_img'] = $newFilename;
+            $data['avatar'] = $newFilename;
         }
 
         $this->userService->updateUser($user->getId(), $data);

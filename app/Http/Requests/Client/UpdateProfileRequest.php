@@ -12,7 +12,7 @@ class UpdateProfileRequest extends BaseFormRequest
             'first_name' => ['nullable', 'string', 'max:125'],
             'last_name' => ['nullable', 'string', 'max:125'],
             'phone' => ['nullable', 'string', 'max:20'],
-            'profile_img' => ['nullable', 'image', 'max:2048'],
+            'avatar' => ['nullable', 'image', 'max:2048'],
         ];
     }
 

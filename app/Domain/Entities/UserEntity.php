@@ -7,14 +7,15 @@ class UserEntity
     private ?int $id;
     private string $first_name;
     private string $last_name;
+    private string $username;
     private string $email;
-    private ?string $profile_img = null;
+    private ?string $avatar;
     private ?string $phone;
     private ?\DateTime $email_verified_at;
-    private ?string $password_hash;
+    private ?string $password;
+    private ?string $bio;
     private string $status;
-    private array $roles = [];
-
+    private array $roles;
     private ?string $remember_token;
     private ?\DateTime $created_at;
     private ?\DateTime $updated_at;
@@ -23,11 +24,13 @@ class UserEntity
         ?int $id,
         string $first_name,
         string $last_name,
+        string $username,
         string $email,
-        ?string $profile_img = null,
+        ?string $avatar = null,
         ?string $phone = null,
         ?\DateTime $email_verified_at = null,
-        ?string $password_hash = null,
+        ?string $password = null,
+        ?string $bio = null,
         string $status = 'pending',
         array $roles = [],
         ?string $remember_token = null,
@@ -37,17 +40,20 @@ class UserEntity
         $this->id = $id;
         $this->first_name = $first_name;
         $this->last_name = $last_name;
+        $this->username = $username;
         $this->email = $email;
-        $this->profile_img = $profile_img;
+        $this->avatar = $avatar;
         $this->phone = $phone;
         $this->email_verified_at = $email_verified_at;
-        $this->password_hash = $password_hash;
+        $this->password = $password;
+        $this->bio = $bio;
         $this->status = $status;
         $this->roles = $roles;
         $this->remember_token = $remember_token;
         $this->created_at = $created_at;
         $this->updated_at = $updated_at;
     }
+
 
     public function getId(): ?int
     {
@@ -61,19 +67,27 @@ class UserEntity
     {
         return $this->last_name;
     }
+    public function getUsername(): string
+    {
+        return $this->username;
+    }
     public function getEmail(): string
     {
         return $this->email;
     }
-    public function getProfileImg(): ?string
+    public function getAvatar(): ?string
     {
-        return  $this->profile_img
-            ? asset('storage/profile_images/' . $this->profile_img)
+        return  $this->avatar
+            ? asset('storage/avatar/' . $this->avatar)
             : null;
     }
     public function getPhone(): ?string
     {
         return $this->phone;
+    }
+    public function getBio(): ?string
+    {
+        return $this->bio;
     }
     public function getEmailVerifiedAt(): ?\DateTime
     {
@@ -81,7 +95,7 @@ class UserEntity
     }
     public function getPasswordHash(): string
     {
-        return $this->password_hash;
+        return $this->password;
     }
     public function getStatus(): string
     {
@@ -106,7 +120,7 @@ class UserEntity
 
     public function setPasswordHash(string $hash): void
     {
-        $this->password_hash = $hash;
+        $this->password = $hash;
     }
 
     public function toArray(): array
@@ -116,13 +130,14 @@ class UserEntity
             'first_name' => $this->first_name,
             'last_name' => $this->last_name,
             'email' => $this->email,
-            'profile_img' => $this->profile_img
-                ? asset('storage/profile_images/' . $this->profile_img)
+            'avatar' => $this->avatar
+                ? asset('storage/avatar/' . $this->avatar)
                 : null,
             'phone' => $this->phone,
             'email_verified_at' => $this->email_verified_at?->format('Y-m-d H:i:s'),
-            'password_hash' => $this->password_hash,
+            'password' => $this->password,
             'status' => $this->status,
+            'bio' => $this->bio,
             'roles' => $this->roles,
             'remember_token' => $this->remember_token,
             'created_at' => $this->created_at?->format('Y-m-d H:i:s'),

@@ -19,7 +19,7 @@ class UserService implements UserServiceInterface
 
         $hashPassword = $this->authService->hashPassword($data['password']);
 
-        $data['password_hash'] = $hashPassword;
+        $data['password'] = $hashPassword;
 
         $this->userRepo->store($data);
     }

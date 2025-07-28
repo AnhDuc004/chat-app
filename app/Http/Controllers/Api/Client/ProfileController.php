@@ -32,7 +32,7 @@ class ProfileController
         try {
             $data = $request->validated();
 
-            $profileImg = $request->file('profile_img');
+            $profileImg = $request->file('avatar');
             $user = $this->updateProfileUC->execute($data, $profileImg);
 
             return ApiResponse::success($user);

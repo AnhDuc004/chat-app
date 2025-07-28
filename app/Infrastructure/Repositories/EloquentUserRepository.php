@@ -46,12 +46,12 @@ class EloquentUserRepository implements UserRepositoryInterface
 
     public function changePassword(int $id, string $hashedPassword): bool
     {
-        return User::where('id', $id)->update(['password_hash' => $hashedPassword]);
+        return User::where('id', $id)->update(['password' => $hashedPassword]);
     }
 
     public function updatePassword(int $userId, string $hashedPassword): void
     {
-        User::where('id', $userId)->update(['password_hash' => $hashedPassword]);
+        User::where('id', $userId)->update(['password' => $hashedPassword]);
     }
 
     public function updateLanguage(int $userId, string $language): void
@@ -71,17 +71,17 @@ class EloquentUserRepository implements UserRepositoryInterface
     public function getTopProvidersByAppointments(int $limit = 10): array
     {
         return User::select(
-                'users.id',
-                'users.first_name',
-                'users.last_name',
-                'users.email',
-                'users.profile_img',
-                DB::raw('COUNT(appointments.id) as total_appointments')
-            )
+            'users.id',
+            'users.first_name',
+            'users.last_name',
+            'users.email',
+            'users.avatar',
+            DB::raw('COUNT(appointments.id) as total_appointments')
+        )
             ->join('appointments', 'appointments.provider_id', '=', 'users.id')
             ->whereIn('appointments.status', ['confirmed', 'completed'])
             ->where('users.status', 'active')
-            ->groupBy('users.id', 'users.first_name', 'users.last_name', 'users.email', 'users.profile_img')
+            ->groupBy('users.id', 'users.first_name', 'users.last_name', 'users.email', 'users.avatar')
             ->orderByDesc('total_appointments')
             ->limit($limit)
             ->get()
@@ -90,20 +90,24 @@ class EloquentUserRepository implements UserRepositoryInterface
 
     private function toEntity(User $model, bool $hidePassword = false): UserEntity
     {
+        $firstName = $model->first_name ?? '';
+        $lastName = $model->last_name ?? '';
         return new UserEntity(
             id: $model->id,
-            first_name: $model->first_name,
-            last_name: $model->last_name,
+            first_name: $firstName,
+            last_name: $lastName,
+            username: $model->username,
             email: $model->email,
-            profile_img: $model->profile_img,
+            avatar: $model->avatar,
             phone: $model->phone,
-            email_verified_at: $model->email_verified_at ? new DateTime($model->email_verified_at) : null,
-            password_hash: $hidePassword ? null : $model->password_hash,
-            status: $model->status,
+            email_verified_at: $model->email_verified_at ? new \DateTime($model->email_verified_at) : null,
+            password: $hidePassword ? null : $model->password,
+            bio: $model->bio ?? null,
+            status: $model->status ?? 'pending',
+            roles: $model->getRoleNames()->toArray(),
             remember_token: $model->remember_token,
-            created_at: $model->created_at ? new DateTime($model->created_at) : null,
-            updated_at: $model->updated_at ? new DateTime($model->updated_at) : null,
-            roles: $model->getRoleNames()->toArray()
+            created_at: $model->created_at ? new \DateTime($model->created_at) : null,
+            updated_at: $model->updated_at ? new \DateTime($model->updated_at) : null
         );
     }
 }

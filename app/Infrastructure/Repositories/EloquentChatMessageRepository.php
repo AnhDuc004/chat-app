@@ -107,8 +107,8 @@ class EloquentChatMessageRepository implements ChatMessageRepositoryInterface
                 'id' => $model->sender->id,
                 'first_name' => $model->sender->first_name,
                 'last_name' => $model->sender->last_name,
-                'profile_img' => $model->sender->profile_img
-                    ? asset('storage/profile_images/' . $model->sender->profile_img)
+                'avatar' => $model->sender->avatar
+                    ? asset('storage/avatar/' . $model->sender->avatar)
                     : null,
             ]
             : null;
@@ -118,8 +118,8 @@ class EloquentChatMessageRepository implements ChatMessageRepositoryInterface
                 'id' => $model->receiver->id,
                 'first_name' => $model->receiver->first_name,
                 'last_name' => $model->receiver->last_name,
-                'profile_img' => $model->receiver->profile_img
-                    ? asset('storage/profile_images/' . $model->receiver->profile_img)
+                'avatar' => $model->receiver->avatar
+                    ? asset('storage/avatar/' . $model->receiver->avatar)
                     : null,
             ]
             : null;

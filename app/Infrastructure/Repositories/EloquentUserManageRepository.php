@@ -13,7 +13,7 @@ class EloquentUserManageRepository implements UserManageRepositoryInterface
     private function prepareData(array $data): array
     {
         if (isset($data['password'])) {
-            $data['password_hash'] = Hash::make($data['password']);
+            $data['password'] = Hash::make($data['password']);
             unset($data['password']);
         }
         return $data;
@@ -34,7 +34,6 @@ class EloquentUserManageRepository implements UserManageRepositoryInterface
     {
         $data = $this->prepareData($data);
         $user = User::create($data);
-        $user->assignRole('Client');
         return $this->toEntity($user);
     }
 
@@ -82,10 +81,12 @@ class EloquentUserManageRepository implements UserManageRepositoryInterface
             id: $user->id,
             first_name: $user->first_name,
             last_name: $user->last_name,
+            username: $user->username,
             email: $user->email,
+            avatar: $user->avatar,
             phone: $user->phone,
             email_verified_at: $user->email_verified_at,
-            password_hash: null,
+            password: null,
             status: $user->status ?? 'pending',
             remember_token: $user->remember_token,
             created_at: $user->created_at,
