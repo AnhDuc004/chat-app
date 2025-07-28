@@ -4,9 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Client\ProfileController;
-use App\Http\Controllers\Api\Admin\UserManageController;
-use App\Http\Controllers\Api\Admin\RolePermissionController;
-use App\Http\Controllers\Api\SystemMessageController;
+use App\Http\Controllers\Api\RoomController;
 
 // Authenticated user info
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
@@ -32,17 +30,6 @@ Route::middleware(['auth:api'])
         Route::get('/profile', [ProfileController::class, 'showProfile']);
         Route::patch('/change-password', [AuthController::class, 'changePassword']);
         Route::patch('/update-language', [AuthController::class, 'updateLanguage']);
-    });
-
-// ======================= SYSTEM MESSAGE ROUTES =======================
-Route::middleware(['auth:api'])
-    ->prefix('conversation')
-    ->group(function () {
-        Route::post('/', [SystemMessageController::class, 'createConversation']);
-        Route::get('/', [SystemMessageController::class, 'getConversations']);
-        Route::get('/{conversationId}', [SystemMessageController::class, 'getConversationById']);
-        Route::get('/{conversationId}/messages', [SystemMessageController::class, 'getMessages']);
-        Route::post('/messages/update-status', [SystemMessageController::class, 'updateMessageStatus']);
-        Route::get('/{conversationId}/messages/older', [SystemMessageController::class, 'loadOlder']);
-        Route::post('/message/send', [SystemMessageController::class, 'sendMessage']);
+        Route::post('/rooms', [RoomController::class, 'createRoom']);
+        Route::post('/rooms/{room}/members', [RoomController::class, 'addMembers']);
     });

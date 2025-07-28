@@ -10,8 +10,8 @@ class RegisterRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'first_name' => 'nullable|string|max:100',
-            'last_name' => 'nullable|string|max:100',
+            'first_name' => 'required|string|max:100',
+            'last_name' => 'required|string|max:100',
             'username' => 'required|string|max:50|unique:users,username',
             'email' => 'required|email|max:125|unique:users,email',
             'phone' => 'nullable|string|max:20',

@@ -12,8 +12,7 @@ class EloquentUserRepository implements UserRepositoryInterface
 {
     public function store(array $data): void
     {
-        $user = User::create($data);
-        $user->assignRole('Client');
+        User::create($data);
     }
 
     public function findById(int $id): ?UserEntity

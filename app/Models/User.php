@@ -65,4 +65,11 @@ class User extends Authenticatable implements JWTSubject
     {
         return [];
     }
+
+    public function rooms()
+    {
+        return $this->belongsToMany(Room::class, 'room_user')
+            ->withTimestamps()
+            ->withPivot(['last_read_at', 'is_muted', 'is_hidden', 'is_left']);
+    }
 }

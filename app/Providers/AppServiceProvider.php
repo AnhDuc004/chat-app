@@ -30,10 +30,15 @@ use App\Domain\Repositories\ChatConversationRepositoryInterface;
 use App\Infrastructure\Repositories\EloquentUserManageRepository;
 use App\Domain\Repositories\PasswordResetTokenRepositoryInterface;
 use App\Domain\Repositories\RolePermissionRepositoryInterface;
+use App\Domain\Repositories\RoomRepositoryInterface;
+use App\Domain\Repositories\RoomUserRepositoryInterface;
 use App\Infrastructure\Repositories\EloquentChatMessageRepository;
 use App\Infrastructure\Repositories\EloquentChatConversationRepository;
 use App\Infrastructure\Repositories\EloquentPasswordResetTokenRepository;
 use App\Infrastructure\Repositories\RolePermissionRepository;
+use App\Infrastructure\Repositories\RoomRepository;
+use App\Infrastructure\Repositories\RoomUserRepository;
+use App\Models\RoomUser;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -59,9 +64,6 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(AuthServiceInterface::class, AuthService::class);
         $this->app->bind(UserManageServiceInterface::class, UserManageService::class);
 
-        // Invoice
-
-
 
         // Repositories
         $this->app->bind(RefTokenRepositoryInterface::class, EloquentRefTokenRepository::class);
@@ -70,10 +72,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PasswordResetTokenRepositoryInterface::class, EloquentPasswordResetTokenRepository::class);
 
         // Chat
-        $this->app->bind(ChatConversationRepositoryInterface::class, EloquentChatConversationRepository::class);
-        $this->app->bind(ChatMessageRepositoryInterface::class, EloquentChatMessageRepository::class);
-        // Send Mail
-        $this->app->bind(NotificationServiceInterface::class, MailNotificationService::class);
+        $this->app->bind(RoomRepositoryInterface::class, RoomRepository::class);
+        $this->app->bind(RoomUserRepositoryInterface::class, RoomUserRepository::class);
     }
 
     /**
