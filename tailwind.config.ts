@@ -61,6 +61,14 @@ export default {
 					'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
 					border: 'hsl(var(--sidebar-border))',
 					ring: 'hsl(var(--sidebar-ring))'
+				},
+				'chat': {
+					'sidebar-bg': 'hsl(var(--sidebar-bg))',
+					'sidebar-text': 'hsl(var(--sidebar-text))',
+					'sidebar-hover': 'hsl(var(--sidebar-hover))',
+					'chat-bg': 'hsl(var(--chat-bg))',
+					'message-bg': 'hsl(var(--message-bg))',
+					'message-hover': 'hsl(var(--message-hover))'
 				}
 			},
 			borderRadius: {
