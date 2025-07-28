@@ -2,7 +2,38 @@
 
 namespace App\Providers;
 
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
+
+// Services
+use App\Infrastructure\Services\AuthService;
+use App\Infrastructure\Services\UserService;
+use App\Infrastructure\Services\PromotionService;
+use App\Application\Services\AuthServiceInterface;
+use App\Application\Services\UserServiceInterface;
+use App\Infrastructure\Services\UserManageService;
+use App\Domain\Repositories\UserRepositoryInterface;
+use App\Infrastructure\Services\StripePaymentService;
+use App\Application\Services\PromotionServiceInterface;
+use App\Domain\Repositories\InvoiceRepositoryInterface;
+use App\Domain\Repositories\ServiceRepositoryInterface;
+use App\Application\Services\UserManageServiceInterface;
+use App\Domain\Repositories\RefTokenRepositoryInterface;
+use App\Infrastructure\Services\MailNotificationService;
+use App\Application\Services\NotificationServiceInterface;
+use App\Domain\Repositories\UserManageRepositoryInterface;
+use App\Application\Services\StripePaymentServiceInterface;
+use App\Domain\Repositories\ChatMessageRepositoryInterface;
+use App\Infrastructure\Repositories\EloquentUserRepository;
+use App\Infrastructure\Repositories\EloquentRefTokenRepository;
+use App\Domain\Repositories\ChatConversationRepositoryInterface;
+use App\Infrastructure\Repositories\EloquentUserManageRepository;
+use App\Domain\Repositories\PasswordResetTokenRepositoryInterface;
+use App\Domain\Repositories\RolePermissionRepositoryInterface;
+use App\Infrastructure\Repositories\EloquentChatMessageRepository;
+use App\Infrastructure\Repositories\EloquentChatConversationRepository;
+use App\Infrastructure\Repositories\EloquentPasswordResetTokenRepository;
+use App\Infrastructure\Repositories\RolePermissionRepository;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -11,7 +42,38 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Repositories
+        $this->app->bind(UserRepositoryInterface::class, EloquentUserRepository::class);
+        $this->app->bind(RefTokenRepositoryInterface::class, EloquentRefTokenRepository::class);
+        $this->app->bind(UserManageRepositoryInterface::class, EloquentUserManageRepository::class);
+        $this->app->bind(PasswordResetTokenRepositoryInterface::class, EloquentPasswordResetTokenRepository::class);
+
+        // User
+        $this->app->bind(UserServiceInterface::class, UserService::class);
+        $this->app->bind(UserRepositoryInterface::class, EloquentUserRepository::class);
+
+        // Role Permission
+        $this->app->bind(RolePermissionRepositoryInterface::class, RolePermissionRepository::class);
+
+        // Services
+        $this->app->bind(AuthServiceInterface::class, AuthService::class);
+        $this->app->bind(UserManageServiceInterface::class, UserManageService::class);
+
+        // Invoice
+
+
+
+        // Repositories
+        $this->app->bind(RefTokenRepositoryInterface::class, EloquentRefTokenRepository::class);
+        $this->app->bind(UserManageRepositoryInterface::class, EloquentUserManageRepository::class);
+
+        $this->app->bind(PasswordResetTokenRepositoryInterface::class, EloquentPasswordResetTokenRepository::class);
+
+        // Chat
+        $this->app->bind(ChatConversationRepositoryInterface::class, EloquentChatConversationRepository::class);
+        $this->app->bind(ChatMessageRepositoryInterface::class, EloquentChatMessageRepository::class);
+        // Send Mail
+        $this->app->bind(NotificationServiceInterface::class, MailNotificationService::class);
     }
 
     /**
@@ -19,6 +81,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Schema::defaultStringLength(125);
     }
 }
