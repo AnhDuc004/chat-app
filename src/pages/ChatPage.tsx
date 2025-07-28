@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RoomList } from "@/components/RoomList";
+import { useParams } from "react-router-dom";
 import { ChatHeader } from "@/components/ChatHeader";
 import { MessageList, type Message } from "@/components/MessageList";
 import { MessageInput } from "@/components/MessageInput";
@@ -59,11 +59,11 @@ const mockMessages: Record<string, Message[]> = {
 };
 
 export const ChatPage = () => {
-  const [activeRoom, setActiveRoom] = useState("1");
+  const { roomId } = useParams<{ roomId: string }>();
   const [messages, setMessages] = useState(mockMessages);
 
-  const currentRoom = mockRooms.find(room => room.id === activeRoom);
-  const currentMessages = messages[activeRoom] || [];
+  const currentRoom = mockRooms.find(room => room.id === roomId);
+  const currentMessages = messages[roomId || "1"] || [];
 
   const handleSendMessage = (content: string) => {
     const newMessage: Message = {
@@ -75,30 +75,29 @@ export const ChatPage = () => {
 
     setMessages(prev => ({
       ...prev,
-      [activeRoom]: [...(prev[activeRoom] || []), newMessage],
+      [roomId || "1"]: [...(prev[roomId || "1"] || []), newMessage],
     }));
   };
 
+  if (!currentRoom) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <div className="text-center space-y-2">
+          <h2 className="text-xl font-semibold">Room not found</h2>
+          <p className="text-muted-foreground">The conversation you're looking for doesn't exist.</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="h-screen flex bg-background">
-      {/* Mobile responsive sidebar */}
-      <div className="hidden md:block">
-        <RoomList 
-          rooms={mockRooms}
-          activeRoom={activeRoom}
-          onRoomSelect={setActiveRoom}
-        />
-      </div>
-      
-      {/* Main chat area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <ChatHeader roomName={currentRoom?.name || "Unknown"} />
-        <MessageList messages={currentMessages} />
-        <MessageInput 
-          onSendMessage={handleSendMessage}
-          placeholder={`Message #${currentRoom?.name || "room"}`}
-        />
-      </div>
+    <div className="flex-1 flex flex-col h-full">
+      <ChatHeader roomName={currentRoom.name} />
+      <MessageList messages={currentMessages} />
+      <MessageInput 
+        onSendMessage={handleSendMessage}
+        placeholder={`Message #${currentRoom.name}`}
+      />
     </div>
   );
 };
