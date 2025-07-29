@@ -75,7 +75,7 @@ class UserEntity
     {
         return $this->email;
     }
-    public function getAvatar(): ?string
+    public function getProfileImg(): ?string
     {
         return  $this->avatar
             ? asset('storage/avatar/' . $this->avatar)

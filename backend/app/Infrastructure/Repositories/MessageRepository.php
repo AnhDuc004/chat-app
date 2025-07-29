@@ -29,24 +29,32 @@ class MessageRepository implements MessageRepositoryInterface
 
     public function getByRoomId(int $roomId, int $perPage)
     {
-        return MessageModel::where('room_id', $roomId)
-            ->orderBy('sent_at', 'desc')
+        return MessageModel::with(['room', 'user'])->where('room_id', $roomId)
+            ->orderBy('created_at', 'asc')
             ->paginate($perPage);
+    }
+
+    public function findByIdWithRelations(int $id): MessageEntity
+    {
+        $model = MessageModel::with(['user', 'room'])->findOrFail($id);
+        return $this->toEntity($model);
     }
 
     public function toEntity(MessageModel $model): MessageEntity
     {
         return new MessageEntity(
-            id: $model->id,
-            room_id: $model->room_id,
-            user_id: $model->user_id,
-            content: $model->content,
-            type: $model->type,
-            status: $model->status,
-            metadata: $model->metadata,
-            sent_at: $model->sent_at,
-            created_at: $model->created_at,
-            updated_at: $model->updated_at
+            $model->id,
+            $model->room_id,
+            $model->room ? $model->room->only(['id', 'name']) : [],
+            $model->user_id,
+            $model->user ? $model->user->only(['id', 'name', 'avatar']) : [],
+            $model->content,
+            $model->type,
+            $model->status,
+            $model->metadata,
+            $model->sent_at,
+            $model->created_at,
+            $model->updated_at,
         );
     }
 }

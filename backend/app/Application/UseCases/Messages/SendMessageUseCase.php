@@ -6,6 +6,8 @@ use App\Domain\Entities\MessageEntity;
 use App\Domain\Repositories\MessageRepositoryInterface;
 use App\Application\Interfaces\AuthServiceInterface;
 use App\Application\Services\AuthServiceInterface as ServicesAuthServiceInterface;
+use App\Events\MessageSent;
+use App\Models\Message;
 
 class SendMessageUseCase
 {
@@ -21,7 +23,9 @@ class SendMessageUseCase
         $message = new MessageEntity(
             id: null,
             room_id: $data['room_id'],
+            room: [],
             user_id: $user->getId(),
+            user: [],
             content: $data['content'],
             type: $data['type'] ?? 'text',
             status: 'sent',
@@ -31,6 +35,12 @@ class SendMessageUseCase
             updated_at: new \DateTime()
         );
 
-        return $this->messageRepo->save($message);
+        $savedMessage = $this->messageRepo->save($message);
+
+        $fullMessage = $this->messageRepo->findByIdWithRelations($savedMessage->getId());
+
+        event(new MessageSent($fullMessage));
+
+        return $savedMessage;
     }
 }

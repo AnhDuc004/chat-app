@@ -15,24 +15,19 @@ use Illuminate\Queue\SerializesModels;
 class MessageSent implements ShouldBroadcastNow
 {
     use InteractsWithSockets, SerializesModels;
+    public $message;
 
-    public function __construct(public ChatMessageEntity $message) {}
-
-    public function broadcastOn(): array
+    public function __construct($message)
     {
-        return [
-            new PrivateChannel("message.user." . $this->message->getReceiverId()),
-            new PrivateChannel("message.user." . $this->message->getSenderId())
-        ];
+        $this->message = $message;
+    }
+    public function broadcastOn()
+    {
+        return new PrivateChannel('chat.' . $this->message->getRoomId());
     }
 
     public function broadcastWith(): array
     {
         return $this->message->toArray();
-    }
-
-    public function broadcastAs(): string
-    {
-        return 'message.sent';
     }
 }

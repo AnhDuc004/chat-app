@@ -6,11 +6,16 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Client\ProfileController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\RoomController;
+use Illuminate\Support\Facades\Broadcast;
+
 
 // Authenticated user info
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
+Route::post('/broadcasting/auth', function (Request $request) {
+    return Broadcast::auth($request);
+})->middleware('auth:api');
 
 // ======================= AUTH ROUTES =======================
 Route::prefix('auth')->group(function () {
@@ -29,6 +34,9 @@ Route::middleware(['auth:api'])
     ->group(function () {
         Route::put('/profile', [ProfileController::class, 'updateProfile']);
         Route::get('/profile', [ProfileController::class, 'showProfile']);
+        // 
+        Route::get('/search', [ProfileController::class, 'searchByEmail']);
+
         Route::patch('/change-password', [AuthController::class, 'changePassword']);
         Route::patch('/update-language', [AuthController::class, 'updateLanguage']);
         Route::post('/rooms', [RoomController::class, 'createRoom']);

@@ -54,8 +54,9 @@ class Handler extends ExceptionHandler
     {
         $errors = config('constparam.errors');
 
-        if ($request->expectsJson()) {
-            return ApiResponse::fail($errors['UNAUTHENTICATED']['message'], $errors['UNAUTHENTICATED']['status']);
-        }
+        return ApiResponse::fail(
+            $errors['UNAUTHENTICATED']['message'],
+            $errors['UNAUTHENTICATED']['status']
+        );
     }
 }

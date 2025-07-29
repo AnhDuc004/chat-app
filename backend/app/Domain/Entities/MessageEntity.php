@@ -7,7 +7,9 @@ class MessageEntity
     public function __construct(
         private ?int $id,
         private int $room_id,
+        private array $room,
         private int $user_id,
+        private array $user,
         private string $content,
         private string $type = 'text',
         private string $status = 'sent',
@@ -67,12 +69,24 @@ class MessageEntity
         return $this->updated_at;
     }
 
+    public function getRoom(): array
+    {
+        return $this->room;
+    }
+
+    public function getUser(): array
+    {
+        return $this->user;
+    }
+
     public function toArray(): array
     {
         return [
             'id' => $this->getId(),
             'room_id' => $this->getRoomId(),
             'user_id' => $this->getUserId(),
+            'room' => $this->getRoom(),
+            'user' => $this->getUser(),
             'content' => $this->getContent(),
             'type' => $this->getType(),
             'status' => $this->getStatus(),

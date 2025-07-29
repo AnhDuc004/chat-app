@@ -2,18 +2,22 @@
 
 namespace App\Http\Controllers\Api\Client;
 
+use App\Application\UseCases\Client\Profile\SearchByEmailUseCase;
 use App\Application\UseCases\Client\Profile\UpdateProfileUseCase;
 use App\Application\UseCases\Client\Profile\ViewProfileUseCase;
 use App\Helpers\ApiResponse;
 use App\Helpers\DomainException;
-use App\Http\Requests\Client\UpdateProfileRequest;
+use App\Http\Requests\Profile\SearchByEmailRequest;
+use App\Http\Requests\Profile\UpdateProfileRequest;
+use Illuminate\Support\Facades\Log;
 
 class ProfileController
 {
 
     public function __construct(
         private ViewProfileUseCase $viewProfileUseCase,
-        private UpdateProfileUseCase $updateProfileUC
+        private UpdateProfileUseCase $updateProfileUC,
+        private SearchByEmailUseCase $searchByEmailUseCase
 
     ) {}
 
@@ -36,6 +40,17 @@ class ProfileController
             $user = $this->updateProfileUC->execute($data, $profileImg);
 
             return ApiResponse::success($user);
+        } catch (DomainException $e) {
+            return ApiResponse::fail($e->getMessage(), $e->getStatusCode());
+        }
+    }
+
+    public function searchByEmail(SearchByEmailRequest $request)
+    {
+        try {
+            $query = $request->query('query');
+            $user = $this->searchByEmailUseCase->execute($query, 10);
+            return ApiResponse::success($user->toArray());
         } catch (DomainException $e) {
             return ApiResponse::fail($e->getMessage(), $e->getStatusCode());
         }

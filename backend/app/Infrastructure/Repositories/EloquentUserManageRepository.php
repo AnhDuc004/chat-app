@@ -5,6 +5,8 @@ namespace App\Infrastructure\Repositories;
 use App\Domain\Entities\UserEntity;
 use App\Domain\Repositories\UserManageRepositoryInterface;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
@@ -74,6 +76,13 @@ class EloquentUserManageRepository implements UserManageRepositoryInterface
         return $paginator;
     }
 
+    public function searchByEmail(string $query, int $limit = 10): Collection
+    {
+        return User::where('email', 'like', '%' . $query . '%')
+            ->where('id', '<>', auth()->id())
+            ->limit($limit)
+            ->get(['id', 'username', 'email', 'avatar']);
+    }
 
     private function toEntity(User $user): UserEntity
     {
@@ -87,6 +96,7 @@ class EloquentUserManageRepository implements UserManageRepositoryInterface
             phone: $user->phone,
             email_verified_at: $user->email_verified_at,
             password: null,
+            bio: $user->bio,
             status: $user->status ?? 'pending',
             remember_token: $user->remember_token,
             created_at: $user->created_at,

@@ -22,6 +22,7 @@ use App\Application\Services\UserManageServiceInterface;
 use App\Domain\Repositories\RefTokenRepositoryInterface;
 use App\Infrastructure\Services\MailNotificationService;
 use App\Application\Services\NotificationServiceInterface;
+use App\Application\Services\StorageServiceInterface;
 use App\Domain\Repositories\UserManageRepositoryInterface;
 use App\Application\Services\StripePaymentServiceInterface;
 use App\Domain\Repositories\ChatMessageRepositoryInterface;
@@ -42,6 +43,7 @@ use App\Infrastructure\Repositories\RolePermissionRepository;
 use App\Infrastructure\Repositories\RoomRepository;
 use App\Infrastructure\Repositories\RoomUserRepository;
 use App\Infrastructure\Services\MessageService;
+use App\Infrastructure\Services\StorageService;
 use App\Models\RoomUser;
 
 class AppServiceProvider extends ServiceProvider
@@ -67,7 +69,7 @@ class AppServiceProvider extends ServiceProvider
         // Services
         $this->app->bind(AuthServiceInterface::class, AuthService::class);
         $this->app->bind(UserManageServiceInterface::class, UserManageService::class);
-
+        $this->app->bind(StorageServiceInterface::class, StorageService::class);
 
         // Repositories
         $this->app->bind(RefTokenRepositoryInterface::class, EloquentRefTokenRepository::class);
