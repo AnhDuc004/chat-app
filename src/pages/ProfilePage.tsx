@@ -9,17 +9,52 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Camera, Edit2, Save, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import axios from "axios";
+import { toast } from "sonner";
 
 export function ProfilePage() {
+  const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const [profile, setProfile] = useState({
-    name: "John Doe",
-    email: "john.doe@example.com",
-    bio: "Software developer passionate about creating great user experiences.",
-    status: "Available",
-    timezone: "UTC-5",
+    name: "",
+    email: "",
+    bio: "",
+    status: "",
+    phone: "",
+    avatar: null,
   });
-  
+
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const token = localStorage.getItem("access_token");
+        const res = await axios.get("http://localhost:8000/api/user/profile", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const data = res.data.data;
+        setProfile({
+          name: `${data.first_name} ${data.last_name}`,
+          email: data.email,
+          bio: data.bio || "",
+          status: data.status || "",
+          phone: data.phone || "",
+          avatar: data.avatar || null,
+        });
+      } catch (err) {
+        console.error("Error fetching profile:", err);
+      }
+    };
+
+    fetchProfile();
+  }, []);
+
+
   const [notifications, setNotifications] = useState({
     messages: true,
     mentions: true,
@@ -27,10 +62,53 @@ export function ProfilePage() {
     sounds: false,
   });
 
-  const handleSave = () => {
-    setIsEditing(false);
-    // Here you would save to backend
+  const handleLogout = () => {
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("refresh_token");
+    navigate("/login");
   };
+
+  const handleSave = async () => {
+    try {
+      const token = localStorage.getItem("access_token");
+
+      const [first_name, ...rest] = profile.name.split(" ");
+      const last_name = rest.join(" ");
+
+      const formData = new FormData();
+      formData.append("first_name", first_name);
+      formData.append("last_name", last_name);
+      formData.append("email", profile.email || "");
+      formData.append("bio", profile.bio || "");
+      formData.append("status", profile.status || "");
+      formData.append("phone", profile.phone || "");
+      formData.append("avatar", profile.avatar || "")
+
+      if (profile.avatar instanceof File) {
+        formData.append("avatar", profile.avatar);
+      }
+
+      const res = await axios.post(
+        "http://localhost:8000/api/user/profile?_method=PUT",
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+
+      if (res.data.success) {
+        toast.success("Profile updated successfully");
+        setIsEditing(false);
+      }
+    } catch (err) {
+      console.error("Failed to update profile:", err);
+      toast.error("Failed to update profile");
+    }
+  };
+
 
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6">
@@ -67,16 +145,17 @@ export function ProfilePage() {
           <div className="flex items-center space-x-4">
             <div className="relative">
               <Avatar className="h-20 w-20">
-                <AvatarImage src="/placeholder.svg" />
+                <AvatarImage src={profile.avatar || "/placeholder.svg"} />
                 <AvatarFallback className="text-lg">JD</AvatarFallback>
               </Avatar>
               {isEditing && (
-                <Button 
-                  size="icon" 
-                  variant="secondary" 
+                <Button
+                  size="icon"
+                  variant="secondary"
                   className="absolute -bottom-2 -right-2 h-8 w-8"
                 >
                   <Camera className="h-4 w-4" />
+
                 </Button>
               )}
             </div>
@@ -100,7 +179,7 @@ export function ProfilePage() {
                 disabled={!isEditing}
               />
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -108,26 +187,26 @@ export function ProfilePage() {
                 type="email"
                 value={profile.email}
                 onChange={(e) => setProfile({ ...profile, email: e.target.value })}
-                disabled={!isEditing}
+                disabled
               />
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="status">Status</Label>
               <Input
                 id="status"
                 value={profile.status}
                 onChange={(e) => setProfile({ ...profile, status: e.target.value })}
-                disabled={!isEditing}
+                disabled
               />
             </div>
-            
+
             <div className="space-y-2">
-              <Label htmlFor="timezone">Timezone</Label>
+              <Label htmlFor="phone">Phone</Label>
               <Input
-                id="timezone"
-                value={profile.timezone}
-                onChange={(e) => setProfile({ ...profile, timezone: e.target.value })}
+                id="phone"
+                value={profile.phone}
+                onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
                 disabled={!isEditing}
               />
             </div>
@@ -178,7 +257,7 @@ export function ProfilePage() {
               }
             />
           </div>
-          
+
           <div className="flex items-center justify-between">
             <div>
               <p className="font-medium">Mentions</p>
@@ -193,7 +272,7 @@ export function ProfilePage() {
               }
             />
           </div>
-          
+
           <div className="flex items-center justify-between">
             <div>
               <p className="font-medium">Video Calls</p>
@@ -208,7 +287,7 @@ export function ProfilePage() {
               }
             />
           </div>
-          
+
           <div className="flex items-center justify-between">
             <div>
               <p className="font-medium">Sound Notifications</p>
@@ -233,6 +312,11 @@ export function ProfilePage() {
           <CardDescription>
             Manage your account settings
           </CardDescription>
+          <div className="flex justify-center">
+            <Button variant="outline" className="w-full max-w-xs" onClick={handleLogout}>
+              Log Out
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
@@ -244,17 +328,8 @@ export function ProfilePage() {
             </div>
             <Button variant="outline">Change Password</Button>
           </div>
-          
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-medium">Download Data</p>
-              <p className="text-sm text-muted-foreground">
-                Download a copy of your data
-              </p>
-            </div>
-            <Button variant="outline">Download</Button>
-          </div>
-          
+
+
           <div className="flex items-center justify-between">
             <div>
               <p className="font-medium text-destructive">Delete Account</p>

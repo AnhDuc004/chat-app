@@ -10,6 +10,7 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { LoginPage } from "./pages/LoginPage";
 import { ChatPage } from "./pages/ChatPage";
 import NotFound from "./pages/NotFound";
+import { PrivateRoute } from "@/components/PrivateRoute";
 
 const queryClient = new QueryClient();
 
@@ -22,10 +23,12 @@ const App = () => (
         <SidebarProvider>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
-            <Route path="/" element={<AppLayout />}>
-              <Route index element={<HomePage />} />
-              <Route path="profile" element={<ProfilePage />} />
-              <Route path="chat/:roomId" element={<ChatPage />} />
+            <Route element={<PrivateRoute />}>
+              <Route path="/" element={<AppLayout />}>
+                <Route index element={<HomePage />} />
+                <Route path="profile" element={<ProfilePage />} />
+                <Route path="chat/:roomId" element={<ChatPage />} />
+              </Route>
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

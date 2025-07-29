@@ -5,8 +5,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Eye, EyeOff, MessageCircle } from "lucide-react";
+import { login, register } from "@/lib/auth";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+
 
 export function LoginPage() {
+  const navigate = useNavigate();
+
   const [showPassword, setShowPassword] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const [formData, setFormData] = useState({
@@ -16,15 +22,47 @@ export function LoginPage() {
     name: "",
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Handle login/signup logic here
-    console.log("Form submitted:", formData);
+
+    try {
+      if (isSignUp) {
+        await register(
+          formData.name,
+          formData.email,
+          formData.password,
+          formData.confirmPassword
+        );
+        toast.success("Registered successfully! Please log in.");
+        setIsSignUp(false);
+      } else {
+        const res = await login(formData.email, formData.password);
+
+        const { access_token, refresh_token } = res.data.data;
+        localStorage.setItem("access_token", access_token);
+        localStorage.setItem("refresh_token", refresh_token);
+
+        toast.success("Login successful!");
+        navigate("/");
+      }
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        toast.error(err.message);
+      } else if (typeof err === "object" && err !== null && "response" in err) {
+        const apiErr = err as {
+          response?: { data?: { message?: string } };
+        };
+        toast.error(apiErr.response?.data?.message || "Something went wrong");
+      } else {
+        toast.error("Something went wrong");
+      }
+    }
+
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/20 via-background to-secondary/20 p-4">
-      <div className="w-full max-w-md space-y-6">
+    <div className="p-6 max-w-4xl mx-auto space-y-6">
+      <div className="w-full max-w-md mx-auto space-y-6">
         {/* Logo/Brand */}
         <div className="text-center space-y-2">
           <div className="flex justify-center">
@@ -32,7 +70,7 @@ export function LoginPage() {
               <MessageCircle className="h-8 w-8 text-primary-foreground" />
             </div>
           </div>
-          <h1 className="text-2xl font-bold">Welcome to ChatApp</h1>
+          <h1 className="text-2xl font-bold">Welcome to ChatNow</h1>
           <p className="text-muted-foreground">
             {isSignUp ? "Create your account to get started" : "Sign in to your account"}
           </p>
@@ -43,7 +81,7 @@ export function LoginPage() {
           <CardHeader>
             <CardTitle>{isSignUp ? "Create Account" : "Sign In"}</CardTitle>
             <CardDescription>
-              {isSignUp 
+              {isSignUp
                 ? "Enter your information to create a new account"
                 : "Enter your credentials to access your account"
               }
@@ -64,7 +102,7 @@ export function LoginPage() {
                   />
                 </div>
               )}
-              
+
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <Input
@@ -76,7 +114,7 @@ export function LoginPage() {
                   required
                 />
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
                 <div className="relative">
@@ -103,7 +141,7 @@ export function LoginPage() {
                   </Button>
                 </div>
               </div>
-              
+
               {isSignUp && (
                 <div className="space-y-2">
                   <Label htmlFor="confirmPassword">Confirm Password</Label>
@@ -117,12 +155,12 @@ export function LoginPage() {
                   />
                 </div>
               )}
-              
+
               <Button type="submit" className="w-full">
                 {isSignUp ? "Create Account" : "Sign In"}
               </Button>
             </form>
-            
+
             <div className="mt-6">
               <Separator />
               <div className="mt-4 text-center">

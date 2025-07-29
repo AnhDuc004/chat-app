@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Outlet, NavLink, useLocation } from "react-router-dom";
-import { 
-  Home, 
-  User, 
-  MessageCircle, 
-  Settings, 
+
+import {
+  Home,
+  User,
+  MessageCircle,
+  Settings,
   Plus,
   Search,
   Hash,
@@ -26,6 +27,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useEffect } from "react";
+import axios from "axios";
+
 
 const navigationItems = [
   { title: "Home", url: "/", icon: Home },
@@ -46,6 +50,52 @@ function AppSidebar() {
   const isCollapsed = state === "collapsed";
   const location = useLocation();
   const currentPath = location.pathname;
+  const [rooms, setRooms] = useState([]);
+
+
+  const [user, setUser] = useState({
+    first_name: "",
+    last_name: "",
+    avatar: "",
+    status: "",
+  });
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const token = localStorage.getItem("access_token");
+        const res = await axios.get("http://localhost:8000/api/user/profile", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const data = res.data.data;
+        setUser({
+          first_name: data.first_name,
+          last_name: data.last_name,
+          avatar: data.avatar,
+          status: data.status,
+        });
+      } catch (err) {
+        console.error("Error fetching user:", err);
+      }
+    };
+
+    const fetchRooms = async () => {
+      try {
+        const token = localStorage.getItem("access_token");
+        const res = await axios.get("http://localhost:8000/api/user/rooms", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setRooms(res.data.data);
+      } catch (err) {
+        console.error("Error fetching rooms:", err);
+      }
+    };
+
+    fetchRooms();
+    fetchUser();
+  }, []);
 
   const isActive = (path: string) => currentPath === path;
   const getNavCls = ({ isActive }: { isActive: boolean }) =>
@@ -55,20 +105,29 @@ function AppSidebar() {
     <Sidebar className={isCollapsed ? "w-16" : "w-72"} collapsible="icon">
       <SidebarContent className="flex flex-col h-full">
         {/* User Profile Section */}
+        {/* User Profile Section */}
         <div className="p-4 border-b border-border">
           <div className="flex items-center gap-3">
             <Avatar className="h-8 w-8">
-              <AvatarImage src="/placeholder.svg" />
-              <AvatarFallback>JD</AvatarFallback>
+              <AvatarImage src={user.avatar || "/placeholder.svg"} />
+              <AvatarFallback>
+                {user.first_name.charAt(0)}
+                {user.last_name.charAt(0)}
+              </AvatarFallback>
             </Avatar>
             {!isCollapsed && (
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">John Doe</p>
-                <p className="text-xs text-muted-foreground truncate">Online</p>
+                <p className="text-sm font-medium truncate">
+                  {user.first_name} {user.last_name}
+                </p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {user.status || "Online"}
+                </p>
               </div>
             )}
           </div>
         </div>
+
 
         {/* Navigation */}
         <SidebarGroup>
@@ -99,7 +158,7 @@ function AppSidebar() {
               </Button>
             )}
           </div>
-          
+
           {!isCollapsed && (
             <div className="px-2 pb-2">
               <div className="relative">
@@ -115,30 +174,23 @@ function AppSidebar() {
           <SidebarGroupContent>
             <ScrollArea className="flex-1">
               <SidebarMenu>
-                {conversations.map((conv) => (
-                  <SidebarMenuItem key={conv.id}>
+                {rooms.map((room) => (
+                  <SidebarMenuItem key={room.id}>
                     <SidebarMenuButton asChild>
-                      <NavLink 
-                        to={`/chat/${conv.id}`}
-                        className={({ isActive }) => 
+                      <NavLink
+                        to={`/chat/${room.id}`}
+                        className={({ isActive }) =>
                           isActive ? "bg-primary text-primary-foreground" : "hover:bg-muted/50"
                         }
                       >
                         <div className="flex items-center gap-2 w-full">
-                          {conv.type === "public" ? (
+                          {room.type === "group" ? (
                             <Hash className="h-4 w-4 text-muted-foreground" />
                           ) : (
                             <Lock className="h-4 w-4 text-muted-foreground" />
                           )}
                           {!isCollapsed && (
-                            <>
-                              <span className="flex-1 truncate">{conv.name}</span>
-                              {conv.unread > 0 && (
-                                <span className="bg-destructive text-destructive-foreground rounded-full px-1.5 py-0.5 text-xs min-w-[1.25rem] text-center">
-                                  {conv.unread}
-                                </span>
-                              )}
-                            </>
+                            <span className="flex-1 truncate">{room.name}</span>
                           )}
                         </div>
                       </NavLink>
@@ -149,6 +201,7 @@ function AppSidebar() {
             </ScrollArea>
           </SidebarGroupContent>
         </SidebarGroup>
+
       </SidebarContent>
     </Sidebar>
   );
@@ -157,12 +210,15 @@ function AppSidebar() {
 export function AppLayout() {
   return (
     <div className="min-h-screen flex w-full bg-background">
+      {/* Sidebar là flex item đầu tiên */}
       <AppSidebar />
+
+      {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-12 flex items-center border-b border-border px-4">
+        <header className="h-12 flex items-center border-b border-border px-4 pl-10">
           <SidebarTrigger />
         </header>
-        <main className="flex-1 overflow-hidden">
+        <main className="flex-1 p-4">
           <Outlet />
         </main>
       </div>
