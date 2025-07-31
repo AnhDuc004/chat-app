@@ -43,6 +43,8 @@ Route::middleware(['auth:api'])
         Route::post('/rooms', [RoomController::class, 'createRoom']);
         Route::post('/rooms/{room}/members', [RoomController::class, 'addMembers']);
         Route::get('/rooms', [RoomController::class, 'listRooms']);
+        Route::get('/rooms/{id}/members', [RoomController::class, 'listMembers']);
+        Route::get('/rooms/{id}', [RoomController::class, 'showRoom']);
         //
         Route::get('/rooms/{id}/messages', [MessageController::class, 'listMess']);
         Route::post('/messages', [RoomController::class, 'send']);

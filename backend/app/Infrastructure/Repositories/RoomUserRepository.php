@@ -23,6 +23,9 @@ class RoomUserRepository implements RoomUserRepositoryInterface
                     'room_id'   => $roomId,
                     'user_id'   => $userId,
                     'added_by'  => $addedBy,
+                    'is_muted'  => false,
+                    'is_hidden' => false,
+                    'is_left'   => false,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -49,11 +52,11 @@ class RoomUserRepository implements RoomUserRepositoryInterface
             room_id: $roomUser->room_id,
             user_id: $roomUser->user_id,
             last_read_at: $roomUser->last_read_at,
-            is_muted: $roomUser->is_muted,
-            is_hidden: $roomUser->is_hidden,
-            is_left: $roomUser->is_left,
-            created_at: $roomUser->created_at,
-            updated_at: $roomUser->updated_at
+            is_muted: (bool) ($roomUser->is_muted ?? false),
+            is_hidden: (bool) ($roomUser->is_hidden ?? false),
+            is_left: (bool) ($roomUser->is_left ?? false),
+            created_at: $roomUser->created_at?->toDateTimeString(),
+            updated_at: $roomUser->updated_at?->toDateTimeString()
         );
     }
 }

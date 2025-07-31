@@ -53,6 +53,15 @@ class RoomRepository implements RoomRepositoryInterface
         return $this->toEntity($room);
     }
 
+    public function getRoomMembers(int $roomId): array
+    {
+        $room = Room::with('users')->find($roomId);
+        if (!$room) {
+            null;
+        }
+        return $room->users->toArray();
+    }
+
     public function getRoomsForUserWithLastMessage(int $userId)
     {
         return Room::with([
