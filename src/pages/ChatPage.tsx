@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import api from "@/lib/axios";
-import { createEcho } from "@/lib/echo"; // đổi từ import echo
+import { createEcho } from "@/lib/echo";
 
 import { ChatHeader } from "@/components/ChatHeader";
 import { MessageList, type Message } from "@/components/MessageList";
@@ -11,6 +11,9 @@ export const ChatPage = () => {
   const { roomId } = useParams<{ roomId: string }>();
   const [messages, setMessages] = useState<Message[]>([]);
   const [roomName, setRoomName] = useState<string>("Room");
+  const [members, setMembers] = useState<any[]>([]);
+  const [createdBy, setCreatedBy] = useState<number | null>(null);
+  const [currentUser, setCurrentUser] = useState<any>(null);
 
   const token = useMemo(() => localStorage.getItem("access_token"), []);
   const currentUserId = useMemo(() => {
@@ -29,31 +32,61 @@ export const ChatPage = () => {
     return createEcho(token);
   }, [token]);
 
+  // Fetch thông tin user hiện tại
+  useEffect(() => {
+    const fetchCurrentUser = async () => {
+      if (!token) return;
+      try {
+        const res = await api.get('/user/profile');
+        setCurrentUser(res.data.data);
+      } catch (err) {
+        console.error("Lỗi khi tải thông tin user:", err);
+      }
+    };
+
+    fetchCurrentUser();
+  }, [token]);
+
+  // Tách hàm fetchRoomMembers thành useCallback để có thể gọi lại
+  const fetchRoomMembers = useCallback(async () => {
+    if (!roomId) return;
+    try {
+      const res = await api.get(`/user/rooms/${roomId}/members`);
+      setMembers(res.data.data);
+    } catch (err) {
+      console.error("Lỗi khi tải danh sách thành viên:", err);
+    }
+  }, [roomId]);
+
+  useEffect(() => {
+    fetchRoomMembers();
+  }, [fetchRoomMembers]);
+
   useEffect(() => {
     const fetchMessages = async () => {
       if (!roomId) return;
 
       try {
         const res = await api.get(`/user/rooms/${roomId}/messages?per_page=50`);
-
         const rawMessages = res.data.data.data;
 
-
         if (rawMessages.length > 0) {
-          setRoomName(rawMessages[0].room.name);
+          const room = rawMessages[0].room;
+          setRoomName(room.name);
+          setCreatedBy(room.created_by);
         }
 
         const parsedMessages: Message[] = rawMessages.map((msg: any) => ({
           id: String(msg.id),
-          sender: msg.user?.username || `User ${msg.user_id}`,
+          sender: msg.user?.username || msg.user?.name || `User ${msg.user_id}`,
           avatar: msg.user?.avatar
             ? `http://localhost:8000/storage/avatar/${msg.user.avatar}`
             : null,
           content: msg.content,
           timestamp: new Date(msg.sent_at),
           isOwnMessage: String(msg.user_id) === String(currentUserId),
-          type: msg.type || 'text', // Thêm type
-          file: msg.file || [] // Thêm file array
+          type: msg.type || 'text',
+          file: msg.file || []
         }));
 
         setMessages(parsedMessages);
@@ -65,25 +98,26 @@ export const ChatPage = () => {
     fetchMessages();
   }, [roomId, currentUserId]);
 
+  const isAdmin = currentUserId !== null && createdBy !== null && String(currentUserId) === String(createdBy);
+
   useEffect(() => {
     if (!roomId || !token || !echo || !currentUserId) return;
 
     const channel = echo.private(`chat.${roomId}`);
 
     const listener = (event: any) => {
-
       const isOwn = String(event.user_id) === String(currentUserId);
       const newMsg: Message = {
         id: String(event.id),
-        sender: event.user?.username || `User ${event.user_id}`,
+        sender: event.user?.username || event.user?.name || `User ${event.user_id}`,
         avatar: event.user?.avatar
           ? `http://localhost:8000/storage/avatar/${event.user.avatar}`
           : null,
         content: event.content,
         timestamp: new Date(event.sent_at || Date.now()),
         isOwnMessage: isOwn,
-        type: event.type || 'text', // Thêm type
-        file: event.files || [] // Thêm file array
+        type: event.type || 'text',
+        file: event.files || []
       };
 
       setMessages((prev) => [
@@ -93,7 +127,6 @@ export const ChatPage = () => {
         ),
         newMsg
       ]);
-
     };
 
     channel.listen("MessageSent", listener);
@@ -167,13 +200,15 @@ export const ChatPage = () => {
           mime_type: uploadRes.data.mime_type
         }];
 
-        // Chỉ thêm tin nhắn tạm nếu có file
+        // Thêm tin nhắn tạm với username thực của user hiện tại
         setMessages((prev) => [
           ...prev,
           {
             id: "temp-" + Date.now(),
-            sender: "Bạn",
-            avatar: null,
+            sender: currentUser?.username || currentUser?.name || "You",
+            avatar: currentUser?.avatar
+              ? `http://localhost:8000/storage/avatar/${currentUser.avatar}`
+              : null,
             content,
             timestamp: new Date(),
             isOwnMessage: true,
@@ -182,6 +217,7 @@ export const ChatPage = () => {
           }
         ]);
       }
+
       console.log("Gửi tin nhắn với type:", type);
 
       // Bước 2: Gửi message với metadata chứa file_id
@@ -206,6 +242,11 @@ export const ChatPage = () => {
     }
   };
 
+  // Handler để cập nhật danh sách thành viên khi có thay đổi
+  const handleMembersUpdate = () => {
+    fetchRoomMembers();
+  };
+
   if (!roomId) {
     return (
       <div className="flex-1 flex items-center justify-center">
@@ -222,7 +263,14 @@ export const ChatPage = () => {
   return (
     <div className="flex-1 flex flex-col h-full">
       <div className="sticky top-0 z-10 flex-shrink-1 pl-5">
-        <ChatHeader roomName={roomName} />
+        <ChatHeader
+          roomId={roomId}
+          roomName={roomName}
+          members={members}
+          isAdmin={isAdmin}
+          currentUserId={String(currentUserId || "")}
+          onMembersUpdate={handleMembersUpdate}
+        />
       </div>
 
       <div className="flex-1 overflow-y-auto pl-5">
