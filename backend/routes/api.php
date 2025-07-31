@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Client\ProfileController;
+use App\Http\Controllers\Api\FileUploadController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\RoomController;
 use Illuminate\Support\Facades\Broadcast;
@@ -45,4 +46,7 @@ Route::middleware(['auth:api'])
         //
         Route::get('/rooms/{id}/messages', [MessageController::class, 'listMess']);
         Route::post('/messages', [RoomController::class, 'send']);
+        Route::delete('/messages/{id}', [MessageController::class, 'destroy']);
+        Route::patch('/messages/{id}', [MessageController::class, 'update']);
+        Route::post('/uploads', [FileUploadController::class, 'upload']);
     });

@@ -35,13 +35,13 @@ use App\Domain\Repositories\PasswordResetTokenRepositoryInterface;
 use App\Domain\Repositories\RolePermissionRepositoryInterface;
 use App\Domain\Repositories\RoomRepositoryInterface;
 use App\Domain\Repositories\RoomUserRepositoryInterface;
-use App\Infrastructure\Repositories\EloquentChatMessageRepository;
-use App\Infrastructure\Repositories\EloquentChatConversationRepository;
+use App\Domain\Repositories\UploadedFileRepositoryInterface;
 use App\Infrastructure\Repositories\EloquentPasswordResetTokenRepository;
 use App\Infrastructure\Repositories\MessageRepository;
 use App\Infrastructure\Repositories\RolePermissionRepository;
 use App\Infrastructure\Repositories\RoomRepository;
 use App\Infrastructure\Repositories\RoomUserRepository;
+use App\Infrastructure\Repositories\UploadedFileRepository;
 use App\Infrastructure\Services\MessageService;
 use App\Infrastructure\Services\StorageService;
 use App\Models\RoomUser;
@@ -82,6 +82,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(RoomUserRepositoryInterface::class, RoomUserRepository::class);
         $this->app->bind(MessageRepositoryInterface::class, MessageRepository::class);
         $this->app->bind(MessageServiceInterface::class, concrete: MessageService::class);
+
+        //Uploads
+        $this->app->bind(UploadedFileRepositoryInterface::class, UploadedFileRepository::class);
     }
 
     /**
