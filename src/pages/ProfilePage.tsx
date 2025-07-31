@@ -11,8 +11,9 @@ import { Switch } from "@/components/ui/switch";
 import { Camera, Edit2, Save, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
-import axios from "axios";
 import { toast } from "sonner";
+import api from "@/lib/axios";
+
 
 export function ProfilePage() {
   const navigate = useNavigate();
@@ -30,12 +31,7 @@ export function ProfilePage() {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const token = localStorage.getItem("access_token");
-        const res = await axios.get("http://localhost:8000/api/user/profile", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        const res = await api.get("/user/profile")
 
         const data = res.data.data;
         setProfile({
@@ -70,8 +66,6 @@ export function ProfilePage() {
 
   const handleSave = async () => {
     try {
-      const token = localStorage.getItem("access_token");
-
       const [first_name, ...rest] = profile.name.split(" ");
       const last_name = rest.join(" ");
 
@@ -88,16 +82,11 @@ export function ProfilePage() {
         formData.append("avatar", profile.avatar);
       }
 
-      const res = await axios.post(
-        "http://localhost:8000/api/user/profile?_method=PUT",
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "multipart/form-data",
-          },
-        }
-      );
+      const res = await api.post("/user/profile?_method=PUT", formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
 
       if (res.data.success) {
         toast.success("Profile updated successfully");

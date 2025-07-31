@@ -1,3 +1,4 @@
+// lib/echo.ts
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 
@@ -9,18 +10,18 @@ declare global {
 
 window.Pusher = Pusher;
 
-const echo = new Echo({
-    broadcaster: 'pusher',
-    key: import.meta.env.VITE_PUSHER_APP_KEY!,
-    cluster: import.meta.env.VITE_PUSHER_APP_CLUSTER!,
-    forceTLS: true, // Use HTTPS / WSS
-    encrypted: true,
-    authEndpoint: 'http://localhost:8000/api/broadcasting/auth',
-    auth: {
-        headers: {
-            Authorization: `Bearer ${localStorage.getItem('access_token')}`,
+export const createEcho = (token: string) => {
+    return new Echo({
+        broadcaster: 'pusher',
+        key: import.meta.env.VITE_PUSHER_APP_KEY!,
+        cluster: import.meta.env.VITE_PUSHER_APP_CLUSTER!,
+        forceTLS: true,
+        encrypted: true,
+        authEndpoint: 'http://localhost:8000/api/broadcasting/auth',
+        auth: {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
         },
-    },
-});
-
-export default echo;
+    });
+};

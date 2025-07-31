@@ -28,7 +28,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useEffect } from "react";
-import axios from "axios";
+import api from "@/lib/axios";
 
 
 const navigationItems = [
@@ -63,12 +63,7 @@ function AppSidebar() {
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const token = localStorage.getItem("access_token");
-        const res = await axios.get("http://localhost:8000/api/user/profile", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        const res = await api.get("/user/profile");
         const data = res.data.data;
         setUser({
           first_name: data.first_name,
@@ -83,10 +78,7 @@ function AppSidebar() {
 
     const fetchRooms = async () => {
       try {
-        const token = localStorage.getItem("access_token");
-        const res = await axios.get("http://localhost:8000/api/user/rooms", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await api.get("http://localhost:8000/api/user/rooms");
         setRooms(res.data.data);
       } catch (err) {
         console.error("Error fetching rooms:", err);

@@ -7,7 +7,7 @@ const instance = axios.create({
     },
 });
 
-// Gắn access token vào mỗi request nếu có
+// Gắn access token vào mỗi request 
 instance.interceptors.request.use((config) => {
     const token = localStorage.getItem("access_token");
     if (token) {
