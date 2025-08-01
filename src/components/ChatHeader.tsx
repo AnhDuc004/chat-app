@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
 import api from "@/lib/axios";
+import { usePresenceContext } from "@/components/PresenceProvider";
+import { useRoomPresence } from "@/hooks/useRoomPresence";
 
 interface Member {
   id: string;
@@ -50,6 +52,15 @@ export const ChatHeader = ({
   const [loading, setLoading] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const [availableUsers, setAvailableUsers] = useState<User[]>([]);
+
+  // Use both global presence and room-specific presence
+  const { getUserPresence } = usePresenceContext();
+  const {
+    isUserOnlineInRoom,
+    getOnlineUsersCount: getRoomOnlineCount,
+    getOnlineUsersList: getRoomOnlineUsers,
+    loading: roomPresenceLoading
+  } = useRoomPresence(roomId);
 
   // Debounced search for users
   const searchUsers = useCallback(async (query: string) => {
@@ -217,6 +228,16 @@ export const ChatHeader = ({
     });
   };
 
+  // Check if member is online in this room
+  const isMemberOnlineInRoom = useCallback((memberId: string) => {
+    return isUserOnlineInRoom(parseInt(memberId));
+  }, [isUserOnlineInRoom]);
+
+  // Get member presence info from global presence system
+  const getMemberPresence = useCallback((memberId: string) => {
+    return getUserPresence(parseInt(memberId));
+  }, [getUserPresence]);
+
   // Filter members based on search query
   const filteredMembers = members.filter(member =>
     member.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -251,9 +272,42 @@ export const ChatHeader = ({
     }
   };
 
-  const getOnlineMembersCount = () => {
-    return members.filter(member => member.isOnline).length;
-  };
+  // Get online members count in this room
+  const getOnlineMembersCount = useCallback(() => {
+    if (roomPresenceLoading) return 0;
+    return getRoomOnlineCount();
+  }, [getRoomOnlineCount, roomPresenceLoading]);
+
+  // Get member status text with proper presence info
+  const getMemberStatusText = useCallback((member: Member) => {
+    const isOnlineInRoom = isMemberOnlineInRoom(member.id);
+    const presence = getMemberPresence(member.id);
+
+    if (isOnlineInRoom) {
+      // User is online in this specific room
+      if (presence?.status === 'away') {
+        return { text: 'Away (in room)', color: 'text-yellow-600' };
+      } else if (presence?.status === 'busy') {
+        return { text: 'Busy (in room)', color: 'text-red-600' };
+      } else {
+        return { text: 'Online (in room)', color: 'text-green-600' };
+      }
+    } else if (presence?.status === 'online') {
+      // User is online globally but not in this room
+      return { text: 'Online (elsewhere)', color: 'text-blue-600' };
+    } else {
+      // User is offline
+      const lastSeen = presence?.last_seen;
+      if (lastSeen) {
+        const lastSeenDate = new Date(lastSeen);
+        return {
+          text: `Last seen ${lastSeenDate.toLocaleDateString()}`,
+          color: 'text-gray-400'
+        };
+      }
+      return { text: 'Offline', color: 'text-gray-400' };
+    }
+  }, [isMemberOnlineInRoom, getMemberPresence]);
 
   return (
     <>
@@ -275,40 +329,56 @@ export const ChatHeader = ({
 
             <div className="flex items-center gap-1">
               <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-              <span>{getOnlineMembersCount()} online</span>
+              <span>{getOnlineMembersCount()} in room</span>
             </div>
           </div>
 
           {/* Avatar stack */}
           <div className="flex items-center -space-x-2">
-            {members.slice(0, 3).map((member, index) => (
-              <Tooltip key={member.id}>
-                <TooltipTrigger asChild>
-                  <div className="relative">
-                    <img
-                      className="w-8 h-8 rounded-full object-cover border-2 border-white shadow-sm hover:scale-110 transition-transform duration-200"
-                      src={
-                        member.avatar
-                          ? `http://localhost:8000/storage/avatar/${member.avatar}`
-                          : "/default-avatar.png"
-                      }
-                      alt={member.username}
-                      style={{ zIndex: 10 - index }}
-                    />
-                    {member.isOnline && (
-                      <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></div>
-                    )}
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <div className="text-center">
-                    <div className="font-medium">{member.username}</div>
-                    <div className="text-xs text-muted-foreground">{member.email}</div>
-                    <div className="text-xs">{member.isOnline ? 'Online' : 'Offline'}</div>
-                  </div>
-                </TooltipContent>
-              </Tooltip>
-            ))}
+            {members.slice(0, 3).map((member, index) => {
+              const isOnlineInRoom = isMemberOnlineInRoom(member.id);
+              const presence = getMemberPresence(member.id);
+              const isOnlineGlobally = presence?.status === 'online' || presence?.status === 'away' || presence?.status === 'busy';
+
+              return (
+                <Tooltip key={member.id}>
+                  <TooltipTrigger asChild>
+                    <div className="relative">
+                      <img
+                        className="w-8 h-8 rounded-full object-cover border-2 border-white shadow-sm hover:scale-110 transition-transform duration-200"
+                        src={
+                          member.avatar
+                            ? `http://localhost:8000/storage/avatar/${member.avatar}`
+                            : "/default-avatar.png"
+                        }
+                        alt={member.username}
+                        style={{ zIndex: 10 - index }}
+                      />
+                      {/* Show different indicators for room vs global online status */}
+                      {isOnlineInRoom ? (
+                        <div className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${presence?.status === 'away' ? 'bg-yellow-500' :
+                            presence?.status === 'busy' ? 'bg-red-500' : 'bg-green-500'
+                          }`}></div>
+                      ) : isOnlineGlobally ? (
+                        <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-blue-500 rounded-full border-2 border-white"></div>
+                      ) : null}
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <div className="text-center">
+                      <div className="font-medium">{member.username}</div>
+                      <div className="text-xs text-muted-foreground">{member.email}</div>
+                      <div className="text-xs">
+                        {getMemberStatusText(member).text}
+                        {presence?.custom_message && (
+                          <div className="text-xs italic mt-1">"{presence.custom_message}"</div>
+                        )}
+                      </div>
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+              );
+            })}
             {members.length > 3 && (
               <div className="w-8 h-8 rounded-full bg-gray-100 border-2 border-white shadow-sm flex items-center justify-center text-xs font-medium text-gray-600">
                 +{members.length - 3}
@@ -444,71 +514,81 @@ export const ChatHeader = ({
           <div className="flex-1 overflow-y-auto min-h-0">
             {activeTab === 'members' ? (
               <div className="space-y-2">
-                {filteredMembers.map((member) => (
-                  <div
-                    key={member.id}
-                    className="flex items-center justify-between p-3 rounded-lg hover:bg-gray-50 transition-colors duration-200 border border-transparent hover:border-gray-200"
-                  >
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <div className="relative flex-shrink-0">
-                        <img
-                          className="w-12 h-12 rounded-full object-cover border-2 border-gray-100"
-                          src={
-                            member.avatar
-                              ? `http://localhost:8000/storage/avatar/${member.avatar}`
-                              : "/default-avatar.png"
-                          }
-                          alt={member.username}
-                        />
-                        {member.isOnline && (
-                          <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-white"></div>
-                        )}
-                      </div>
+                {filteredMembers.map((member) => {
+                  const isOnlineInRoom = isMemberOnlineInRoom(member.id);
+                  const presence = getMemberPresence(member.id);
+                  const statusInfo = getMemberStatusText(member);
+                  const isOnlineGlobally = presence?.status === 'online' || presence?.status === 'away' || presence?.status === 'busy';
 
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-medium text-gray-900 truncate">{member.username}</h3>
-                          {getRoleIcon(member.role)}
-                          {member.id === currentUserId && (
-                            <Badge variant="outline" className="text-xs">You</Badge>
-                          )}
+                  return (
+                    <div
+                      key={member.id}
+                      className="flex items-center justify-between p-3 rounded-lg hover:bg-gray-50 transition-colors duration-200 border border-transparent hover:border-gray-200"
+                    >
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <div className="relative flex-shrink-0">
+                          <img
+                            className="w-12 h-12 rounded-full object-cover border-2 border-gray-100"
+                            src={
+                              member.avatar
+                                ? `http://localhost:8000/storage/avatar/${member.avatar}`
+                                : "/default-avatar.png"
+                            }
+                            alt={member.username}
+                          />
+                          {/* Show different indicators for room vs global online status */}
+                          {isOnlineInRoom ? (
+                            <div className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${presence?.status === 'away' ? 'bg-yellow-500' :
+                                presence?.status === 'busy' ? 'bg-red-500' : 'bg-green-500'
+                              }`}></div>
+                          ) : isOnlineGlobally ? (
+                            <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-blue-500 rounded-full border-2 border-white"></div>
+                          ) : null}
                         </div>
 
-                        <div className="flex items-center gap-2 mb-1">
-                          <p className="text-sm text-gray-500 truncate">{member.email}</p>
-                          {getRoleBadge(member.role)}
-                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <h3 className="font-medium text-gray-900 truncate">{member.username}</h3>
+                            {getRoleIcon(member.role)}
+                            {member.id === currentUserId && (
+                              <Badge variant="outline" className="text-xs">You</Badge>
+                            )}
+                          </div>
 
-                        <div className="flex items-center gap-2">
-                          {member.isOnline ? (
-                            <span className="text-xs text-green-600 font-medium">Online</span>
-                          ) : (
-                            <span className="text-xs text-gray-400">
-                              {member.lastSeen
-                                ? `Last seen ${member.lastSeen.toLocaleDateString()}`
-                                : 'Offline'
-                              }
+                          <div className="flex items-center gap-2 mb-1">
+                            <p className="text-sm text-gray-500 truncate">{member.email}</p>
+                            {getRoleBadge(member.role)}
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <span className={`text-xs font-medium ${statusInfo.color}`}>
+                              {statusInfo.text}
                             </span>
-                          )}
+                            {presence?.custom_message && (
+                              <span className="text-xs text-gray-400 italic truncate">
+                                "{presence.custom_message}"
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Admin actions - disabled for now */}
-                    {isAdmin && member.id !== currentUserId && (
-                      <div className="flex items-center gap-1 opacity-30">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={true}
-                          className="text-red-600"
-                        >
-                          Remove
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                ))}
+                      {/* Admin actions - disabled for now */}
+                      {isAdmin && member.id !== currentUserId && (
+                        <div className="flex items-center gap-1 opacity-30">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={true}
+                            className="text-red-600"
+                          >
+                            Remove
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
 
                 {filteredMembers.length === 0 && (
                   <div className="text-center py-12 text-gray-500">
@@ -594,7 +674,7 @@ export const ChatHeader = ({
               {activeTab === 'members' ? (
                 <>
                   <span>{filteredMembers.length} member(s)</span>
-                  <span>{getOnlineMembersCount()} online</span>
+                  <span>{getOnlineMembersCount()} in room</span>
                 </>
               ) : (
                 <span>

@@ -2,10 +2,12 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import api from "@/lib/axios";
 import { createEcho } from "@/lib/echo";
-
+import { PresenceProvider, usePresenceContext } from "@/components/PresenceProvider";
 import { ChatHeader } from "@/components/ChatHeader";
 import { MessageList, type Message } from "@/components/MessageList";
 import { MessageInput } from "@/components/MessageInput";
+import { usePresence } from '@/hooks/usePresence';
+
 
 export const ChatPage = () => {
   const { roomId } = useParams<{ roomId: string }>();
@@ -14,6 +16,7 @@ export const ChatPage = () => {
   const [members, setMembers] = useState<any[]>([]);
   const [createdBy, setCreatedBy] = useState<number | null>(null);
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const { isUserOnline } = usePresence();
 
   const token = useMemo(() => localStorage.getItem("access_token"), []);
   const currentUserId = useMemo(() => {
@@ -31,6 +34,13 @@ export const ChatPage = () => {
     if (!token) return null;
     return createEcho(token);
   }, [token]);
+
+  const membersWithPresence = useMemo(() => {
+    return members.map((member) => ({
+      ...member,
+      isOnline: isUserOnline(member.id)
+    }));
+  }, [members, isUserOnline]);
 
   // Fetch thông tin user hiện tại
   useEffect(() => {
@@ -261,32 +271,36 @@ export const ChatPage = () => {
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full">
-      <div className="sticky top-0 z-10 flex-shrink-1 pl-5">
-        <ChatHeader
-          roomId={roomId}
-          roomName={roomName}
-          members={members}
-          isAdmin={isAdmin}
-          currentUserId={String(currentUserId || "")}
-          onMembersUpdate={handleMembersUpdate}
-        />
-      </div>
+    <PresenceProvider>
 
-      <div className="flex-1 overflow-y-auto pl-5">
-        <MessageList
-          messages={messages}
-          onDeleteMessage={handleDeleteMessage}
-          onEditMessage={handleEditMessage}
-        />
-      </div>
+      <div className="flex-1 flex flex-col h-full">
+        <div className="sticky top-0 z-10 flex-shrink-1 pl-5">
+          <ChatHeader
+            roomId={roomId}
+            roomName={roomName}
+            members={membersWithPresence}
+            isAdmin={isAdmin}
+            currentUserId={String(currentUserId || "")}
+            onMembersUpdate={handleMembersUpdate}
+          />
+        </div>
 
-      <div className="sticky bottom-0 z-10 flex-shrink-0 pl-5">
-        <MessageInput
-          onSendMessage={handleSendMessage}
-          placeholder={`Message #${roomName}`}
-        />
+        <div className="flex-1 overflow-y-auto pl-5">
+          <MessageList
+            messages={messages}
+            onDeleteMessage={handleDeleteMessage}
+            onEditMessage={handleEditMessage}
+          />
+        </div>
+
+        <div className="sticky bottom-0 z-10 flex-shrink-0 pl-5">
+          <MessageInput
+            onSendMessage={handleSendMessage}
+            placeholder={`Message #${roomName}`}
+          />
+        </div>
       </div>
-    </div>
+    </PresenceProvider>
+
   );
 };

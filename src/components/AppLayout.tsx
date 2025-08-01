@@ -78,7 +78,7 @@ function AppSidebar() {
 
     const fetchRooms = async () => {
       try {
-        const res = await api.get("http://localhost:8000/api/user/rooms");
+        const res = await api.get("/user/rooms");
         setRooms(res.data.data);
       } catch (err) {
         console.error("Error fetching rooms:", err);

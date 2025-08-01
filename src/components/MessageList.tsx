@@ -37,8 +37,13 @@ export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: Messag
   };
 
   useEffect(() => {
-    scrollToBottom();
+    const timeout = setTimeout(() => {
+      scrollToBottom();
+    }, 100);
+
+    return () => clearTimeout(timeout);
   }, [messages]);
+
 
   const formatTime = (timestamp: Date) => {
     return timestamp.toLocaleTimeString([], {
