@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Client\ProfileController;
 use App\Http\Controllers\Api\FileUploadController;
 use App\Http\Controllers\Api\MessageController;
+use App\Http\Controllers\Api\PresenceController;
 use App\Http\Controllers\Api\RoomController;
 use Illuminate\Support\Facades\Broadcast;
 
@@ -51,4 +52,9 @@ Route::middleware(['auth:api'])
         Route::delete('/messages/{id}', [MessageController::class, 'destroy']);
         Route::patch('/messages/{id}', [MessageController::class, 'update']);
         Route::post('/uploads', [FileUploadController::class, 'upload']);
+
+        // Presence
+        Route::post('/presence', [PresenceController::class, 'update']);
+        Route::get('/presence', [PresenceController::class, 'show']);
+        Route::get('/presence/users', [PresenceController::class, 'index']);
     });

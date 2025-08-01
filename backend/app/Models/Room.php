@@ -30,6 +30,12 @@ class Room extends Model
             ->withPivot(['last_read_at', 'is_muted', 'is_hidden', 'is_left']);
     }
 
+    public function roomUsers()
+    {
+        return $this->hasMany(RoomUser::class);
+    }
+
+
     public function lastMessage()
     {
         return $this->hasOne(Message::class)->latestOfMany();

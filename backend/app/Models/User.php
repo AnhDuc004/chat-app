@@ -72,4 +72,9 @@ class User extends Authenticatable implements JWTSubject
             ->withTimestamps()
             ->withPivot(['last_read_at', 'is_muted', 'is_hidden', 'is_left']);
     }
+
+    public function presence()
+    {
+        return $this->hasOne(UserPresence::class);
+    }
 }
