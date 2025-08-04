@@ -37,7 +37,8 @@
     33 => 'App\\Providers\\AuthServiceProvider',
     34 => 'App\\Providers\\RouteServiceProvider',
     35 => 'Tymon\\JWTAuth\\Providers\\LaravelServiceProvider',
-    36 => 'App\\Providers\\AppServiceProvider',
+    36 => 'App\\Providers\\BroadcastServiceProvider',
+    37 => 'App\\Providers\\AppServiceProvider',
   ),
   'eager' => 
   array (
@@ -62,7 +63,8 @@
     18 => 'App\\Providers\\AuthServiceProvider',
     19 => 'App\\Providers\\RouteServiceProvider',
     20 => 'Tymon\\JWTAuth\\Providers\\LaravelServiceProvider',
-    21 => 'App\\Providers\\AppServiceProvider',
+    21 => 'App\\Providers\\BroadcastServiceProvider',
+    22 => 'App\\Providers\\AppServiceProvider',
   ),
   'deferred' => 
   array (
