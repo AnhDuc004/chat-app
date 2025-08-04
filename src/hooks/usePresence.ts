@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import api from '@/lib/axios';
 import { createEcho } from '@/lib/echo';
+import { useRef } from 'react';
 
 export type PresenceStatus = 'online' | 'offline' | 'away' | 'busy';
 
@@ -26,7 +27,7 @@ export const usePresence = (): UsePresenceReturn => {
     const [currentUserPresence, setCurrentUserPresence] = useState<UserPresence | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-
+    const customMessageRef = useRef<string | null>(null);
     const token = useMemo(() => localStorage.getItem("access_token"), []);
     const currentUserId = useMemo(() => {
         if (!token) return null;
@@ -51,6 +52,9 @@ export const usePresence = (): UsePresenceReturn => {
         try {
             const response = await api.get('/user/presence');
             const presence = response.data.data;
+
+            customMessageRef.current = presence.custom_message;
+
             setCurrentUserPresence(presence);
 
             // Cập nhật vào map chung
@@ -89,23 +93,32 @@ export const usePresence = (): UsePresenceReturn => {
     const updatePresence = useCallback(async (status: PresenceStatus, customMessage?: string) => {
         if (!token) return;
 
-        // Avoid unnecessary API calls if status and message are the same
-        if (currentUserPresence &&
+        // Nếu customMessage được truyền, thì lưu lại
+        if (customMessage !== undefined) {
+            customMessageRef.current = customMessage;
+        }
+
+        // Dùng lại message cũ nếu không truyền mới
+        const finalCustomMessage = customMessageRef.current;
+
+        // Tránh gọi API nếu không thay đổi gì
+        if (
+            currentUserPresence &&
             currentUserPresence.status === status &&
-            currentUserPresence.custom_message === customMessage) {
+            currentUserPresence.custom_message === finalCustomMessage
+        ) {
             return;
         }
 
         try {
             const response = await api.post('/user/presence', {
                 status,
-                custom_message: customMessage || null
+                custom_message: finalCustomMessage,
             });
 
             const updatedPresence = response.data.data;
             setCurrentUserPresence(updatedPresence);
 
-            // Cập nhật vào map chung
             setUserPresences(prev => {
                 const newMap = new Map(prev);
                 newMap.set(updatedPresence.user_id, updatedPresence);
@@ -119,6 +132,7 @@ export const usePresence = (): UsePresenceReturn => {
             throw err;
         }
     }, [token, currentUserPresence]);
+
 
     // Get specific user presence
     const getUserPresence = useCallback((userId: number): UserPresence | null => {

@@ -9,6 +9,18 @@ import { useToast } from "@/components/ui/use-toast";
 import api from "@/lib/axios";
 import { usePresenceContext } from "@/components/PresenceProvider";
 import { useRoomPresence } from "@/hooks/useRoomPresence";
+import {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction
+} from "@/components/ui/alert-dialog";
+
 
 interface Member {
   id: string;
@@ -213,12 +225,28 @@ export const ChatHeader = ({
   };
 
   const handleRemoveMember = async (userId: string) => {
-    toast({
-      title: "Coming Soon",
-      description: "Remove member feature will be available soon (API not implemented)",
-      variant: "destructive"
-    });
+    try {
+      const response = await api.delete(`/user/rooms/${roomId}/members`, {
+        data: { user_ids: [userId] }
+      });
+
+      if (response.data.success && response.data.status === 200) {
+        toast({
+          title: "Member removed",
+          description: `Removed user ${userId} from room.`,
+        });
+        onMembersUpdate?.();
+      }
+    } catch (err) {
+      console.error("Xoá thành viên thất bại:", err);
+      toast({
+        title: "Error",
+        description: err?.response?.data?.message || "Cannot remove member",
+        variant: "destructive"
+      });
+    }
   };
+
 
   const handleChangeRole = async (userId: string, newRole: 'admin' | 'moderator' | 'member') => {
     toast({
@@ -357,7 +385,7 @@ export const ChatHeader = ({
                       {/* Show different indicators for room vs global online status */}
                       {isOnlineInRoom ? (
                         <div className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${presence?.status === 'away' ? 'bg-yellow-500' :
-                            presence?.status === 'busy' ? 'bg-red-500' : 'bg-green-500'
+                          presence?.status === 'busy' ? 'bg-red-500' : 'bg-green-500'
                           }`}></div>
                       ) : isOnlineGlobally ? (
                         <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-blue-500 rounded-full border-2 border-white"></div>
@@ -539,7 +567,7 @@ export const ChatHeader = ({
                           {/* Show different indicators for room vs global online status */}
                           {isOnlineInRoom ? (
                             <div className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${presence?.status === 'away' ? 'bg-yellow-500' :
-                                presence?.status === 'busy' ? 'bg-red-500' : 'bg-green-500'
+                              presence?.status === 'busy' ? 'bg-red-500' : 'bg-green-500'
                               }`}></div>
                           ) : isOnlineGlobally ? (
                             <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-blue-500 rounded-full border-2 border-white"></div>
@@ -575,16 +603,33 @@ export const ChatHeader = ({
 
                       {/* Admin actions - disabled for now */}
                       {isAdmin && member.id !== currentUserId && (
-                        <div className="flex items-center gap-1 opacity-30">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={true}
-                            className="text-red-600"
-                          >
-                            Remove
-                          </Button>
-                        </div>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-red-600"
+                            >
+                              Remove
+                            </Button>
+                          </AlertDialogTrigger>
+
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Remove member?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to remove <strong>{member.username}</strong> from the group?
+                                This action cannot be undone.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Huỷ</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleRemoveMember(member.id)}>
+                                Xoá
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       )}
                     </div>
                   );

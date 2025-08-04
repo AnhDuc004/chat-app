@@ -1,13 +1,14 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { useRef } from "react";
 import { useParams } from "react-router-dom";
 import api from "@/lib/axios";
 import { createEcho } from "@/lib/echo";
-import { PresenceProvider, usePresenceContext } from "@/components/PresenceProvider";
+import { PresenceProvider } from "@/components/PresenceProvider";
 import { ChatHeader } from "@/components/ChatHeader";
 import { MessageList, type Message } from "@/components/MessageList";
 import { MessageInput } from "@/components/MessageInput";
 import { usePresence } from '@/hooks/usePresence';
-
+import { useNotificationSystem } from '@/hooks/useNotificationSystem';
 
 export const ChatPage = () => {
   const { roomId } = useParams<{ roomId: string }>();
@@ -17,6 +18,15 @@ export const ChatPage = () => {
   const [createdBy, setCreatedBy] = useState<number | null>(null);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const { isUserOnline } = usePresence();
+
+  // Enhanced notification system
+  const { showNotification, stopNotifications, isTabVisible } = useNotificationSystem({
+    soundEnabled: true,
+    titleBlinkEnabled: true,
+    soundUrl: '/sounds/ding.mp3',
+    blinkInterval: 1000,
+    newMessageTitle: `💬 ${roomName} - Tin nhắn mới!`
+  });
 
   const token = useMemo(() => localStorage.getItem("access_token"), []);
   const currentUserId = useMemo(() => {
@@ -42,7 +52,7 @@ export const ChatPage = () => {
     }));
   }, [members, isUserOnline]);
 
-  // Fetch thông tin user hiện tại
+  // Fetch current user info
   useEffect(() => {
     const fetchCurrentUser = async () => {
       if (!token) return;
@@ -50,21 +60,21 @@ export const ChatPage = () => {
         const res = await api.get('/user/profile');
         setCurrentUser(res.data.data);
       } catch (err) {
-        console.error("Lỗi khi tải thông tin user:", err);
+        console.error("Error loading user info:", err);
       }
     };
 
     fetchCurrentUser();
   }, [token]);
 
-  // Tách hàm fetchRoomMembers thành useCallback để có thể gọi lại
+  // Fetch room members
   const fetchRoomMembers = useCallback(async () => {
     if (!roomId) return;
     try {
       const res = await api.get(`/user/rooms/${roomId}/members`);
       setMembers(res.data.data);
     } catch (err) {
-      console.error("Lỗi khi tải danh sách thành viên:", err);
+      console.error("Error loading members:", err);
     }
   }, [roomId]);
 
@@ -72,6 +82,7 @@ export const ChatPage = () => {
     fetchRoomMembers();
   }, [fetchRoomMembers]);
 
+  // Fetch messages
   useEffect(() => {
     const fetchMessages = async () => {
       if (!roomId) return;
@@ -110,6 +121,7 @@ export const ChatPage = () => {
 
   const isAdmin = currentUserId !== null && createdBy !== null && String(currentUserId) === String(createdBy);
 
+  // Enhanced WebSocket listener with notification system
   useEffect(() => {
     if (!roomId || !token || !echo || !currentUserId) return;
 
@@ -130,6 +142,9 @@ export const ChatPage = () => {
         file: event.files || []
       };
 
+      // Show notification using enhanced system
+      showNotification(isOwn);
+
       setMessages((prev) => [
         ...prev.filter(
           (msg) =>
@@ -145,14 +160,21 @@ export const ChatPage = () => {
       channel.stopListening("MessageSent");
       echo.leave(`chat.${roomId}`);
     };
-  }, [roomId, token, echo, currentUserId]);
+  }, [roomId, token, echo, currentUserId, showNotification]);
+
+  // Stop notifications when tab becomes visible
+  useEffect(() => {
+    if (isTabVisible) {
+      stopNotifications();
+    }
+  }, [isTabVisible, stopNotifications]);
 
   const handleDeleteMessage = async (id: string) => {
     try {
       await api.delete(`/user/messages/${id}`);
       setMessages((prev) => prev.filter((msg) => msg.id !== id));
     } catch (err) {
-      console.error("Xoá tin nhắn thất bại:", err);
+      console.error("Delete message failed:", err);
       alert("Không thể xoá tin nhắn.");
     }
   };
@@ -170,7 +192,7 @@ export const ChatPage = () => {
         )
       );
     } catch (err) {
-      console.error("Chỉnh sửa tin nhắn thất bại:", err);
+      console.error("Edit message failed:", err);
       alert("Không thể chỉnh sửa tin nhắn.");
     }
   };
@@ -181,7 +203,6 @@ export const ChatPage = () => {
     type: string = "text"
   ) => {
     try {
-      // Chỉ cho phép các loại type hợp lệ
       const allowedTypes = ["text", "image", "video", "pdf", "emoji"];
       if (!allowedTypes.includes(type)) {
         alert("Loại file này chưa được hỗ trợ!");
@@ -191,7 +212,6 @@ export const ChatPage = () => {
       let metadata: Record<string, any> = {};
       let tempFileData = null;
 
-      // Bước 1: Upload file nếu có
       if (file) {
         const formData = new FormData();
         formData.append("file", file);
@@ -210,7 +230,6 @@ export const ChatPage = () => {
           mime_type: uploadRes.data.mime_type
         }];
 
-        // Thêm tin nhắn tạm với username thực của user hiện tại
         setMessages((prev) => [
           ...prev,
           {
@@ -228,9 +247,7 @@ export const ChatPage = () => {
         ]);
       }
 
-      console.log("Gửi tin nhắn với type:", type);
 
-      // Bước 2: Gửi message với metadata chứa file_id
       await api.post("/user/messages", {
         room_id: roomId,
         content,
@@ -240,9 +257,6 @@ export const ChatPage = () => {
 
     } catch (error: any) {
       console.error("Failed to send message:", error);
-      if (error.response) {
-        console.error("Chi tiết lỗi 422:", error.response.data);
-      }
       if (error.response?.data?.errors?.type) {
         alert("Loại file này chưa được hỗ trợ!");
       } else {
@@ -252,7 +266,6 @@ export const ChatPage = () => {
     }
   };
 
-  // Handler để cập nhật danh sách thành viên khi có thay đổi
   const handleMembersUpdate = () => {
     fetchRoomMembers();
   };
@@ -272,7 +285,6 @@ export const ChatPage = () => {
 
   return (
     <PresenceProvider>
-
       <div className="flex-1 flex flex-col h-full">
         <div className="sticky top-0 z-10 flex-shrink-1 pl-5">
           <ChatHeader
@@ -301,6 +313,5 @@ export const ChatPage = () => {
         </div>
       </div>
     </PresenceProvider>
-
   );
 };
