@@ -39,6 +39,7 @@ class EloquentUserRepository implements UserRepositoryInterface
         if (!$authUser) {
             return null;
         }
+        $authUser->load('presence');
 
         return $this->toEntity($authUser, hidePassword: true);
     }

@@ -22,6 +22,7 @@ use App\Application\Services\UserManageServiceInterface;
 use App\Domain\Repositories\RefTokenRepositoryInterface;
 use App\Infrastructure\Services\MailNotificationService;
 use App\Application\Services\NotificationServiceInterface;
+use App\Application\Services\StorageServiceInterface;
 use App\Domain\Repositories\UserManageRepositoryInterface;
 use App\Application\Services\StripePaymentServiceInterface;
 use App\Domain\Repositories\ChatMessageRepositoryInterface;
@@ -29,19 +30,24 @@ use App\Infrastructure\Repositories\EloquentUserRepository;
 use App\Infrastructure\Repositories\EloquentRefTokenRepository;
 use App\Domain\Repositories\ChatConversationRepositoryInterface;
 use App\Domain\Repositories\MessageRepositoryInterface;
+use App\Domain\Repositories\MessageStatusRepositoryInterface;
 use App\Infrastructure\Repositories\EloquentUserManageRepository;
 use App\Domain\Repositories\PasswordResetTokenRepositoryInterface;
+use App\Domain\Repositories\PresenceRepositoryInterface;
 use App\Domain\Repositories\RolePermissionRepositoryInterface;
 use App\Domain\Repositories\RoomRepositoryInterface;
 use App\Domain\Repositories\RoomUserRepositoryInterface;
-use App\Infrastructure\Repositories\EloquentChatMessageRepository;
-use App\Infrastructure\Repositories\EloquentChatConversationRepository;
+use App\Domain\Repositories\UploadedFileRepositoryInterface;
 use App\Infrastructure\Repositories\EloquentPasswordResetTokenRepository;
 use App\Infrastructure\Repositories\MessageRepository;
+use App\Infrastructure\Repositories\MessageStatusRepository;
+use App\Infrastructure\Repositories\PresenceRepository;
 use App\Infrastructure\Repositories\RolePermissionRepository;
 use App\Infrastructure\Repositories\RoomRepository;
 use App\Infrastructure\Repositories\RoomUserRepository;
+use App\Infrastructure\Repositories\UploadedFileRepository;
 use App\Infrastructure\Services\MessageService;
+use App\Infrastructure\Services\StorageService;
 use App\Models\RoomUser;
 
 class AppServiceProvider extends ServiceProvider
@@ -67,7 +73,7 @@ class AppServiceProvider extends ServiceProvider
         // Services
         $this->app->bind(AuthServiceInterface::class, AuthService::class);
         $this->app->bind(UserManageServiceInterface::class, UserManageService::class);
-
+        $this->app->bind(StorageServiceInterface::class, StorageService::class);
 
         // Repositories
         $this->app->bind(RefTokenRepositoryInterface::class, EloquentRefTokenRepository::class);
@@ -80,6 +86,13 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(RoomUserRepositoryInterface::class, RoomUserRepository::class);
         $this->app->bind(MessageRepositoryInterface::class, MessageRepository::class);
         $this->app->bind(MessageServiceInterface::class, concrete: MessageService::class);
+
+        //Uploads
+        $this->app->bind(UploadedFileRepositoryInterface::class, UploadedFileRepository::class);
+
+        //
+        $this->app->bind(PresenceRepositoryInterface::class, PresenceRepository::class);
+        $this->app->bind(MessageStatusRepositoryInterface::class, MessageStatusRepository::class);
     }
 
     /**

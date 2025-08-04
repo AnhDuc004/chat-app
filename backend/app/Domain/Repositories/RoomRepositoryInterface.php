@@ -13,4 +13,6 @@ interface RoomRepositoryInterface
     public function findRoomById(int $roomId): ?RoomEntity;
 
     public function getRoomsForUserWithLastMessage(int $userId);
+
+    public function getRoomMembers(int $roomId): array;
 }

@@ -16,7 +16,7 @@ class SendMessageRequest extends BaseFormRequest
         return [
             'room_id' => 'required|integer|exists:rooms,id',
             'content' => 'required|string',
-            'type' => 'nullable|string|in:text,image,file',
+            'type' => 'nullable|string|in:text,image,file,pdf,video,emoji',
             'metadata' => 'nullable|array',
         ];
     }
