@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Application\Services\MessageServiceInterface;
 use App\Application\UseCases\Messages\DeleteMessageUseCase;
 use App\Application\UseCases\Messages\GetMessageListUseCase;
+use App\Application\UseCases\Messages\GetMessageReadersUseCase;
+use App\Application\UseCases\Messages\MarkMessageAsReadUseCase;
 use App\Application\UseCases\Messages\UpdateMessageUseCase;
 use App\Helpers\ApiResponse;
 use App\Helpers\DomainException;
@@ -17,7 +19,9 @@ class MessageController
         private MessageServiceInterface $messageService,
         private GetMessageListUseCase $getMessageListUseCase,
         private DeleteMessageUseCase $deleteMessageUseCase,
-        private UpdateMessageUseCase $updateMessageUseCase
+        private UpdateMessageUseCase $updateMessageUseCase,
+        protected MarkMessageAsReadUseCase $markAsRead,
+        protected GetMessageReadersUseCase $getReaders,
     ) {}
 
     public function listMess(Request $request, $roomId)
@@ -51,5 +55,21 @@ class MessageController
         } catch (DomainException $e) {
             return ApiResponse::fail($e->getMessage());
         }
+    }
+
+    public function read($id)
+    {
+        try {
+            $status = $this->markAsRead->execute($id);
+            return ApiResponse::success($status);
+        } catch (DomainException $e) {
+            return ApiResponse::fail($e->getMessage());
+        }
+    }
+
+    public function readers($id)
+    {
+        $readers = $this->getReaders->execute($id);
+        return ApiResponse::success($readers);
     }
 }

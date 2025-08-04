@@ -38,6 +38,13 @@ class RoomUserRepository implements RoomUserRepositoryInterface
             ->all();
     }
 
+    public function removeMembers(int $roomId, array $userIds): void
+    {
+        RoomUser::where('room_id', $roomId)
+            ->whereIn('user_id', $userIds)
+            ->delete();
+    }
+
     public function exists(int $roomId, int $userId): bool
     {
         return RoomUser::where('room_id', $roomId)

@@ -30,6 +30,7 @@ use App\Infrastructure\Repositories\EloquentUserRepository;
 use App\Infrastructure\Repositories\EloquentRefTokenRepository;
 use App\Domain\Repositories\ChatConversationRepositoryInterface;
 use App\Domain\Repositories\MessageRepositoryInterface;
+use App\Domain\Repositories\MessageStatusRepositoryInterface;
 use App\Infrastructure\Repositories\EloquentUserManageRepository;
 use App\Domain\Repositories\PasswordResetTokenRepositoryInterface;
 use App\Domain\Repositories\PresenceRepositoryInterface;
@@ -39,6 +40,7 @@ use App\Domain\Repositories\RoomUserRepositoryInterface;
 use App\Domain\Repositories\UploadedFileRepositoryInterface;
 use App\Infrastructure\Repositories\EloquentPasswordResetTokenRepository;
 use App\Infrastructure\Repositories\MessageRepository;
+use App\Infrastructure\Repositories\MessageStatusRepository;
 use App\Infrastructure\Repositories\PresenceRepository;
 use App\Infrastructure\Repositories\RolePermissionRepository;
 use App\Infrastructure\Repositories\RoomRepository;
@@ -90,6 +92,7 @@ class AppServiceProvider extends ServiceProvider
 
         //
         $this->app->bind(PresenceRepositoryInterface::class, PresenceRepository::class);
+        $this->app->bind(MessageStatusRepositoryInterface::class, MessageStatusRepository::class);
     }
 
     /**

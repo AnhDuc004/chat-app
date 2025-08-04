@@ -43,6 +43,8 @@ Route::middleware(['auth:api'])
         Route::patch('/update-language', [AuthController::class, 'updateLanguage']);
         Route::post('/rooms', [RoomController::class, 'createRoom']);
         Route::post('/rooms/{room}/members', [RoomController::class, 'addMembers']);
+        Route::delete('/rooms/{room}/members', [RoomController::class, 'removeMembers']);
+
         Route::get('/rooms', [RoomController::class, 'listRooms']);
         Route::get('/rooms/{id}/members', [RoomController::class, 'listMembers']);
         Route::get('/rooms/{id}', [RoomController::class, 'showRoom']);
@@ -52,6 +54,9 @@ Route::middleware(['auth:api'])
         Route::delete('/messages/{id}', [MessageController::class, 'destroy']);
         Route::patch('/messages/{id}', [MessageController::class, 'update']);
         Route::post('/uploads', [FileUploadController::class, 'upload']);
+        Route::post('/messages/{id}/read', [MessageController::class, 'read']);
+        Route::get('/messages/{id}/readers', [MessageController::class, 'readers']);
+
 
         // Presence
         Route::post('/presence', [PresenceController::class, 'update']);

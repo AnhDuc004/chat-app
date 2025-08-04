@@ -74,3 +74,7 @@ Broadcast::channel('presence-room.{roomId}', function ($user, $roomId) {
 
     return false;
 });
+
+Broadcast::channel('messages.{messageId}', function ($user, $messageId) {
+    return true;
+});

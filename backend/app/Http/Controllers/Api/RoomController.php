@@ -6,12 +6,14 @@ use App\Application\UseCases\Chat\AddRoomMembersUseCase;
 use App\Application\UseCases\Chat\CreateRoomUseCase;
 use App\Application\UseCases\Chat\GetRoomListUseCase;
 use App\Application\UseCases\Chat\GetRoomMembersUseCase;
+use App\Application\UseCases\Chat\RemoveRoomMemerUseCase;
 use App\Application\UseCases\Chat\ShowRoomUseCase;
 use App\Application\UseCases\Messages\SendMessageUseCase;
 use App\Helpers\ApiResponse;
 use App\Helpers\DomainException;
 use App\Http\Requests\Chat\AddMembersRequest;
 use App\Http\Requests\Chat\CreateRoomRequest;
+use App\Http\Requests\Chat\RemoveMembersRequest;
 use App\Http\Requests\Chat\SendMessageRequest;
 
 class RoomController
@@ -22,7 +24,8 @@ class RoomController
         protected SendMessageUseCase $sendMessageUseCase,
         protected GetRoomListUseCase $getRoomListUseCase,
         protected GetRoomMembersUseCase $getRoomMembersUseCase,
-        private ShowRoomUseCase $getRoomUsecase
+        private ShowRoomUseCase $getRoomUsecase,
+        private RemoveRoomMemerUseCase $removeMemberUsecase
     ) {}
 
     public function createRoom(CreateRoomRequest $request)
@@ -84,6 +87,17 @@ class RoomController
         try {
             $room = $this->getRoomUsecase->execute($roomId);
             return ApiResponse::success($room);
+        } catch (DomainException $e) {
+            return ApiResponse::fail($e->getMessage());
+        }
+    }
+
+    public function removeMembers(RemoveMembersRequest $request, int $roomId)
+    {
+        try {
+            $userIds = $request->validated()['user_ids'];
+            $this->removeMemberUsecase->execute($roomId, $userIds);
+            return ApiResponse::success();
         } catch (DomainException $e) {
             return ApiResponse::fail($e->getMessage());
         }
