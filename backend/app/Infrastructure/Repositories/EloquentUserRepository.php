@@ -92,11 +92,13 @@ class EloquentUserRepository implements UserRepositoryInterface
     {
         $firstName = $model->first_name ?? '';
         $lastName = $model->last_name ?? '';
+        $userName = $model->username ?? '';
+
         return new UserEntity(
             id: $model->id,
             first_name: $firstName,
             last_name: $lastName,
-            username: $model->username,
+            username: $userName,
             email: $model->email,
             avatar: $model->avatar,
             phone: $model->phone,

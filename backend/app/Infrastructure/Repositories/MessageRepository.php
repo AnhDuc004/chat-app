@@ -123,9 +123,9 @@ class MessageRepository implements MessageRepositoryInterface
         return new MessageEntity(
             $model->id,
             $model->room_id,
-            $model->room ? $model->room->only(['id', 'name']) : [],
+            $model->room ? $model->room->only(['id', 'username']) : [],
             $model->user_id,
-            $model->user ? $model->user->only(['id', 'name', 'avatar']) : [],
+            $model->user ? $model->user->only(['id', 'username', 'avatar']) : [],
             $model->content,
             $model->type,
             $model->status,

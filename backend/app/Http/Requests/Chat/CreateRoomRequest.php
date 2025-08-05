@@ -11,7 +11,7 @@ class CreateRoomRequest extends BaseFormRequest
         return [
             'user_ids' => 'nullable|array|min:1',
             'user_ids.*' => 'exists:users,id',
-            'type' => 'nullable|in:private,group',
+            'type' => 'nullable|in:direct,group',
             'name' => 'nullable|string|max:255',
             'description' => 'nullable|string',
         ];

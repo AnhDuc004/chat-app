@@ -20,14 +20,14 @@ class CreateRoomUseCase
 
         $existing = null;
 
-        if (($data['type'] ?? 'private') === 'private') {
+        if (($data['type'] ?? 'direct') === 'direct') {
             $existing = $this->roomRepo->findPrivateRoomBetween([$creatorId, ...$data['user_ids']]);
             if ($existing) return $existing;
         }
 
         $room = new RoomEntity(
             null,
-            $data['type'] ?? 'private',
+            $data['type'] ?? 'direct',
             $data['name'] ?? null,
             $data['description'] ?? null,
             $creatorId,
