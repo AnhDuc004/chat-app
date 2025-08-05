@@ -13,6 +13,7 @@ import { ChatPage } from "./pages/ChatPage";
 import NotFound from "./pages/NotFound";
 import { PrivateRoute } from "@/components/PrivateRoute";
 import GlobalLoading from "./components/GlobalLoading";
+import { RoomsProvider } from "./contexts/RoomsContext";
 
 const queryClient = new QueryClient();
 
@@ -33,23 +34,31 @@ const App = () => {
         <Sonner />
         <BrowserRouter>
           <SidebarProvider>
-            {isLoading ? (
-              <GlobalLoading />
-            ) : (
-              <Routes>
-                <Route path="/login" element={<LoginPage />} />
-                <Route element={<PrivateRoute />}>
-                  <Route path="/" element={<AppLayout />}>
-                    <Route index element={<HomePage />} />
-                    <Route path="profile" element={<ProfilePage />} />
-                    <Route path="chat/:roomId" element={<ChatPage />} />
-                  </Route>
+            <Routes>
+              {/* Route công khai */}
+              <Route path="/login" element={<LoginPage />} />
+
+              {/* Route yêu cầu đăng nhập */}
+              <Route element={<PrivateRoute />}>
+                <Route
+                  path="/"
+                  element={
+                    <RoomsProvider>
+                      <AppLayout />
+                    </RoomsProvider>
+                  }
+                >
+                  <Route index element={<HomePage />} />
+                  <Route path="profile" element={<ProfilePage />} />
+                  <Route path="chat/:roomId" element={<ChatPage />} />
                 </Route>
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            )}
+              </Route>
+
+              <Route path="*" element={<NotFound />} />
+            </Routes>
           </SidebarProvider>
         </BrowserRouter>
+
       </TooltipProvider>
     </QueryClientProvider>
   );

@@ -9,6 +9,7 @@ import { MessageList, type Message } from "@/components/MessageList";
 import { MessageInput } from "@/components/MessageInput";
 import { usePresence } from '@/hooks/usePresence';
 import { useNotificationSystem } from '@/hooks/useNotificationSystem';
+import { useMessageReadStatus } from '@/hooks/useMessageReadStatus';
 
 export const ChatPage = () => {
   const { roomId } = useParams<{ roomId: string }>();
@@ -17,16 +18,8 @@ export const ChatPage = () => {
   const [members, setMembers] = useState<any[]>([]);
   const [createdBy, setCreatedBy] = useState<number | null>(null);
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [userCache, setUserCache] = useState<Map<number, any>>(new Map());
   const { isUserOnline } = usePresence();
-
-  // Enhanced notification system
-  const { showNotification, stopNotifications, isTabVisible } = useNotificationSystem({
-    soundEnabled: true,
-    titleBlinkEnabled: true,
-    soundUrl: '/sounds/ding.mp3',
-    blinkInterval: 1000,
-    newMessageTitle: `💬 ${roomName} - Tin nhắn mới!`
-  });
 
   const token = useMemo(() => localStorage.getItem("access_token"), []);
   const currentUserId = useMemo(() => {
@@ -40,6 +33,34 @@ export const ChatPage = () => {
     }
   }, [token]);
 
+  // ✅ Initialize message read status hook với optimizations
+  const {
+    messageReadStatus,
+    fetchMessageReaders,
+    markMessageAsRead,
+    markVisibleMessagesAsRead,
+    getMessageReadStatus,
+    getUnreadUsers,
+    isMessageReadByUser,
+    getMessageReadCount,
+    getMessageReaders,
+    loadMessageReadStatus,
+    roomMembers: readStatusMembers
+  } = useMessageReadStatus({
+    roomId: roomId || '',
+    currentUserId: currentUserId || 0,
+    token: token || ''
+  });
+
+  // Enhanced notification system
+  const { showNotification, stopNotifications, isTabVisible } = useNotificationSystem({
+    soundEnabled: true,
+    titleBlinkEnabled: true,
+    soundUrl: '/sounds/ding.mp3',
+    blinkInterval: 1000,
+    newMessageTitle: `💬 ${roomName} - Tin nhắn mới!`
+  });
+
   const echo = useMemo(() => {
     if (!token) return null;
     return createEcho(token);
@@ -51,6 +72,40 @@ export const ChatPage = () => {
       isOnline: isUserOnline(member.id)
     }));
   }, [members, isUserOnline]);
+
+  // Function để get display name từ user object với cache
+  const getDisplayName = (user: any, userId: number) => {
+    // Kiểm tra cache trước
+    const cachedUser = userCache.get(userId);
+    if (cachedUser && cachedUser.name) {
+      console.log(`📋 Using cached name for user ${userId}:`, cachedUser.name);
+      return cachedUser.name;
+    }
+
+    if (!user) return `User ${userId}`;
+
+    // Ưu tiên: name (nếu không null) > username > fallback
+    const displayName = (user.name && user.name.trim()) ||
+      (user.username && user.username.trim()) ||
+      `User ${userId}`;
+
+    console.log(`🏷️ Display name for user ${userId}:`, {
+      name: user.name,
+      username: user.username,
+      result: displayName
+    });
+
+    return displayName;
+  };
+
+  // Function để update user cache
+  const updateUserCache = (userId: number, userData: any) => {
+    setUserCache(prev => {
+      const newCache = new Map(prev);
+      newCache.set(userId, userData);
+      return newCache;
+    });
+  };
 
   // Fetch current user info
   useEffect(() => {
@@ -67,12 +122,21 @@ export const ChatPage = () => {
     fetchCurrentUser();
   }, [token]);
 
-  // Fetch room members
+  // Fetch room members và update cache
   const fetchRoomMembers = useCallback(async () => {
     if (!roomId) return;
     try {
       const res = await api.get(`/user/rooms/${roomId}/members`);
-      setMembers(res.data.data);
+      const membersData = res.data.data;
+      setMembers(membersData);
+
+      // ✅ Update user cache với thông tin từ members
+      membersData.forEach((member: any) => {
+        if (member.name || member.username) {
+          updateUserCache(member.id, member);
+          console.log(`💾 Cached user info:`, { id: member.id, name: member.name, username: member.username });
+        }
+      });
     } catch (err) {
       console.error("Error loading members:", err);
     }
@@ -97,18 +161,25 @@ export const ChatPage = () => {
           setCreatedBy(room.created_by);
         }
 
-        const parsedMessages: Message[] = rawMessages.map((msg: any) => ({
-          id: String(msg.id),
-          sender: msg.user?.username || msg.user?.name || `User ${msg.user_id}`,
-          avatar: msg.user?.avatar
-            ? `http://localhost:8000/storage/avatar/${msg.user.avatar}`
-            : null,
-          content: msg.content,
-          timestamp: new Date(msg.sent_at),
-          isOwnMessage: String(msg.user_id) === String(currentUserId),
-          type: msg.type || 'text',
-          file: msg.file || []
-        }));
+        const parsedMessages: Message[] = rawMessages.map((msg: any) => {
+          // ✅ Update cache nếu có thông tin user đầy đủ
+          if (msg.user && (msg.user.name || msg.user.username)) {
+            updateUserCache(msg.user_id, msg.user);
+          }
+
+          return {
+            id: String(msg.id),
+            sender: getDisplayName(msg.user, msg.user_id), // ✅ Sử dụng function mới
+            avatar: msg.user?.avatar
+              ? `http://localhost:8000/storage/avatar/${msg.user.avatar}`
+              : null,
+            content: msg.content,
+            timestamp: new Date(msg.sent_at),
+            isOwnMessage: String(msg.user_id) === String(currentUserId),
+            type: msg.type || 'text',
+            file: msg.file || []
+          };
+        });
 
         setMessages(parsedMessages);
       } catch (err) {
@@ -128,10 +199,12 @@ export const ChatPage = () => {
     const channel = echo.private(`chat.${roomId}`);
 
     const listener = (event: any) => {
+      console.log('📨 Received realtime message:', event); // Debug log
+
       const isOwn = String(event.user_id) === String(currentUserId);
       const newMsg: Message = {
         id: String(event.id),
-        sender: event.user?.username || event.user?.name || `User ${event.user_id}`,
+        sender: getDisplayName(event.user, event.user_id), // ✅ Sử dụng function mới
         avatar: event.user?.avatar
           ? `http://localhost:8000/storage/avatar/${event.user.avatar}`
           : null,
@@ -141,6 +214,8 @@ export const ChatPage = () => {
         type: event.type || 'text',
         file: event.files || []
       };
+
+      console.log('🔄 Processed message:', newMsg); // Debug log
 
       // Show notification using enhanced system
       showNotification(isOwn);
@@ -234,7 +309,7 @@ export const ChatPage = () => {
           ...prev,
           {
             id: "temp-" + Date.now(),
-            sender: currentUser?.username || currentUser?.name || "You",
+            sender: getDisplayName(currentUser, Number(currentUserId)), // ✅ Sử dụng function mới
             avatar: currentUser?.avatar
               ? `http://localhost:8000/storage/avatar/${currentUser.avatar}`
               : null,
@@ -246,7 +321,6 @@ export const ChatPage = () => {
           }
         ]);
       }
-
 
       await api.post("/user/messages", {
         room_id: roomId,
@@ -269,6 +343,15 @@ export const ChatPage = () => {
   const handleMembersUpdate = () => {
     fetchRoomMembers();
   };
+
+  // ✅ Optimized message visible handler
+  const handleMessageVisible = useCallback((messageId: string) => {
+    // Only mark as read if it's not our own message
+    const message = messages.find(msg => msg.id === messageId);
+    if (message && !message.isOwnMessage) {
+      markMessageAsRead(messageId);
+    }
+  }, [messages, markMessageAsRead]);
 
   if (!roomId) {
     return (
@@ -302,6 +385,14 @@ export const ChatPage = () => {
             messages={messages}
             onDeleteMessage={handleDeleteMessage}
             onEditMessage={handleEditMessage}
+            messageReadStatus={messageReadStatus}
+            getMessageReadStatus={getMessageReadStatus}
+            getMessageReadCount={getMessageReadCount}
+            getMessageReaders={getMessageReaders}
+            isMessageReadByUser={isMessageReadByUser}
+            loadMessageReadStatus={loadMessageReadStatus}
+            onMessageVisible={handleMessageVisible} // Optimized handler
+            currentUserId={currentUserId}
           />
         </div>
 

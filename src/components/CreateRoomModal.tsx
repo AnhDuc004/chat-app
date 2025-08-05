@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
 import { Loader2, X, UserPlus } from "lucide-react";
+import { useRooms } from "@/contexts/RoomsContext";
 
 interface User {
     id: number;
@@ -32,6 +33,8 @@ export function CreateRoomModal({ open, onOpenChange, onRoomCreated }: CreateRoo
     const [selectedUsers, setSelectedUsers] = useState<User[]>([]);
     const [isSearching, setIsSearching] = useState(false);
     const [isCreating, setIsCreating] = useState(false);
+    const { fetchRooms } = useRooms();
+
 
     // Improved search with better error handling
     const searchUsers = useCallback(async (query: string) => {
@@ -113,7 +116,7 @@ export function CreateRoomModal({ open, onOpenChange, onRoomCreated }: CreateRoo
                 type,
                 user_ids
             });
-
+            await fetchRooms();
             toast({
                 title: "Success!",
                 description: `${res.data.data.name} has been created successfully.`,

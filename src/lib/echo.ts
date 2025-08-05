@@ -14,7 +14,7 @@ export const createEcho = (token: string) => {
     return new Echo({
         broadcaster: 'pusher',
         key: import.meta.env.VITE_PUSHER_APP_KEY!,
-        cluster: import.meta.env.VITE_PUSHER_APP_CLUSTER!,
+        cluster: import.meta.env.VITE_PUSHER_CLUSTER!,
         forceTLS: true,
         encrypted: true,
         authEndpoint: 'http://localhost:8000/api/broadcasting/auth',
@@ -25,3 +25,4 @@ export const createEcho = (token: string) => {
         },
     });
 };
+

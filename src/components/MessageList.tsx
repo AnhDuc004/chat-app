@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 
+export interface UserInfo {
+  id: string;
+  name: string;
+  avatar?: string;
+}
+
 export interface Message {
   id: string;
   sender: string;
+  senderName?: string;
   content: string;
   timestamp: Date;
   avatar?: string | null;
@@ -19,18 +26,46 @@ export interface Message {
 
 interface MessageListProps {
   messages: Message[];
+  currentUser?: UserInfo;
+  users?: Map<string, UserInfo>;
   onDeleteMessage?: (id: string) => void;
   onEditMessage?: (id: string, newContent: string) => Promise<void>;
+  // Read status props
+  messageReadStatus?: Map<string, any>;
+  getMessageReadStatus?: (messageId: string) => any;
+  getMessageReadCount?: (messageId: string) => number;
+  getMessageReaders?: (messageId: string) => any[];
+  isMessageReadByUser?: (messageId: string, userId: number) => boolean;
+  loadMessageReadStatus?: (messageId: string) => void;
+  onMessageVisible?: (messageId: string) => void;
+  currentUserId?: number | null;
 }
 
-export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: MessageListProps) => {
+export const MessageList = ({
+  messages,
+  onDeleteMessage,
+  onEditMessage,
+  messageReadStatus,
+  getMessageReadStatus,
+  getMessageReadCount,
+  getMessageReaders,
+  isMessageReadByUser,
+  loadMessageReadStatus,
+  onMessageVisible,
+  currentUserId
+}: MessageListProps) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [hoveredMessageId, setHoveredMessageId] = useState<string | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [editingContent, setEditingContent] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [showReadStatusId, setShowReadStatusId] = useState<string | null>(null);
   const editInputRef = useRef<HTMLTextAreaElement>(null);
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const visibleMessages = useRef<Set<string>>(new Set());
+
+  const currentUserId_for_messages = messages[0]?.sender;
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -44,19 +79,56 @@ export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: Messag
     return () => clearTimeout(timeout);
   }, [messages]);
 
+  // Optimized Intersection Observer để track message visibility
+  useEffect(() => {
+    if (!onMessageVisible) return;
+
+    observerRef.current = new IntersectionObserver(
+      (entries) => {
+        const visibleMessageIds: string[] = [];
+
+        entries.forEach((entry) => {
+          const messageId = entry.target.getAttribute('data-message-id');
+          if (!messageId) return;
+
+          if (entry.isIntersecting) {
+            if (!visibleMessages.current.has(messageId)) {
+              visibleMessages.current.add(messageId);
+              visibleMessageIds.push(messageId);
+
+              // Load read status for the message when it becomes visible
+              if (loadMessageReadStatus) {
+                loadMessageReadStatus(messageId);
+              }
+            }
+          } else {
+            visibleMessages.current.delete(messageId);
+          }
+        });
+
+        // Batch mark messages as read
+        if (visibleMessageIds.length > 0) {
+          visibleMessageIds.forEach(messageId => {
+            onMessageVisible(messageId);
+          });
+        }
+      },
+      {
+        threshold: 0.5,
+        rootMargin: '50px'
+      }
+    );
+
+    return () => {
+      observerRef.current?.disconnect();
+    };
+  }, [onMessageVisible, loadMessageReadStatus]);
 
   const formatTime = (timestamp: Date) => {
     return timestamp.toLocaleTimeString([], {
       hour: '2-digit',
       minute: '2-digit'
     });
-  };
-
-  const formatFileSize = (bytes: number) => {
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    if (bytes === 0) return '0 B';
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
   };
 
   const getFileIcon = (type: string, mimeType?: string) => {
@@ -92,7 +164,6 @@ export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: Messag
       );
     }
 
-    // Default file icon
     return (
       <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center">
         <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -108,6 +179,9 @@ export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: Messag
       const target = e.target as HTMLElement;
       if (!target.closest('.dropdown-menu') && !target.closest('.menu-button')) {
         setOpenMenuId(null);
+      }
+      if (!target.closest('.read-status-popup')) {
+        setShowReadStatusId(null);
       }
       if (
         editingMessageId &&
@@ -162,7 +236,7 @@ export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: Messag
     setEditingContent("");
   };
 
-  const ActionButton = ({ onClick, children, className = "" }) => (
+  const ActionButton = ({ onClick, children, className = "" }: any) => (
     <button
       onClick={onClick}
       className={`p-2 rounded-full bg-white/95 backdrop-blur-sm shadow-lg border border-gray-200/50 hover:bg-gray-50 hover:shadow-xl transition-all duration-300 hover:scale-105 ${className}`}
@@ -170,6 +244,146 @@ export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: Messag
       {children}
     </button>
   );
+
+  // ✅ Component hiển thị avatar người đọc dưới tin nhắn
+  const ReadersAvatars = ({ messageId, isOwnMessage }: { messageId: string; isOwnMessage: boolean }) => {
+    if (!getMessageReaders) return null;
+
+    const readers = getMessageReaders(messageId);
+
+    if (!readers || readers.length === 0) return null;
+
+    // Hiển thị tối đa 3 avatar, nếu nhiều hơn thì hiển thị +số
+    const displayReaders = readers.slice(0, 3);
+    const remainingCount = Math.max(0, readers.length - 3);
+
+    return (
+      <div className={`flex items-center gap-1 mt-2 ${isOwnMessage ? 'justify-end mr-2' : 'justify-start ml-2'}`}>
+        <div className="flex -space-x-1">
+          {displayReaders.map((reader, index) => (
+            <div
+              key={reader.userId}
+              className="relative group"
+              style={{ zIndex: displayReaders.length - index }}
+            >
+              {reader.avatar ? (
+                <img
+                  src={reader.avatar}
+                  alt={reader.username}
+                  className="w-4 h-4 rounded-full border border-white shadow-sm hover:scale-110 transition-transform duration-200"
+                  title={`Đã xem bởi ${reader.username}`}
+                />
+              ) : (
+                <div
+                  className="w-4 h-4 rounded-full bg-gradient-to-br from-indigo-400 to-purple-400 border border-white shadow-sm flex items-center justify-center text-white text-[8px] font-bold hover:scale-110 transition-transform duration-200"
+                  title={`Đã xem bởi ${reader.username}`}
+                >
+                  {reader.username.charAt(0).toUpperCase()}
+                </div>
+              )}
+            </div>
+          ))}
+
+          {remainingCount > 0 && (
+            <div
+              className="w-4 h-4 rounded-full bg-gray-400 border border-white shadow-sm flex items-center justify-center text-white text-[8px] font-bold"
+              title={`Và ${remainingCount} người khác`}
+            >
+              +{remainingCount}
+            </div>
+          )}
+        </div>
+
+        {readers.length > 0 && (
+          <span className="text-[10px] text-gray-400 ml-1">
+            {readers.length === 1 ? 'Đã xem' : `${readers.length} đã xem`}
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  // ✅ Render Read Status component (detailed popup)
+  const ReadStatusIndicator = ({ messageId, isOwnMessage }: { messageId: string; isOwnMessage: boolean }) => {
+    if (!isOwnMessage || !getMessageReadStatus || !getMessageReadCount) return null;
+
+    const readStatus = getMessageReadStatus(messageId);
+    const readCount = getMessageReadCount(messageId);
+
+    if (!readStatus || readCount === 0) {
+      return (
+        <div className="flex items-center gap-1 mt-1">
+          <svg className="w-3 h-3 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+          </svg>
+          <span className="text-xs text-white/60">Gửi</span>
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex items-center gap-1 mt-1">
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowReadStatusId(showReadStatusId === messageId ? null : messageId);
+          }}
+          className="flex items-center gap-1 hover:bg-white/20 rounded px-1 py-0.5 transition-colors duration-200"
+        >
+          <svg className="w-3 h-3 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+          </svg>
+          <svg className="w-3 h-3 text-blue-200 -ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+          </svg>
+          <span className="text-xs text-blue-200">{readCount}</span>
+        </button>
+
+        {/* Read Status Popup */}
+        {showReadStatusId === messageId && (
+          <div className="read-status-popup absolute bottom-full right-0 mb-2 w-64 bg-white/95 backdrop-blur-xl shadow-2xl rounded-2xl border border-gray-200/50 z-30 animate-in fade-in-0 zoom-in-95 duration-300">
+            <div className="p-4">
+              <div className="text-sm font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                <svg className="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                Đã xem ({readCount})
+              </div>
+              <div className="space-y-2 max-h-32 overflow-y-auto">
+                {readStatus.readBy.map((reader: any) => (
+                  <div key={reader.userId} className="flex items-center gap-3">
+                    {reader.avatar ? (
+                      <img
+                        src={reader.avatar}
+                        alt={reader.username}
+                        className="w-6 h-6 rounded-full object-cover border border-gray-200"
+                      />
+                    ) : (
+                      <div className="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-400 to-purple-400 flex items-center justify-center text-white text-xs font-bold">
+                        {reader.username.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium text-gray-800 truncate">
+                        {reader.username}
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        {new Date(reader.readAt).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const renderFileAttachment = (file: any, index: number, isOwnMessage: boolean) => {
     const filePath = file.path.startsWith('http') ? file.path : `http://localhost:8000/storage/${file.path}`;
@@ -200,7 +414,6 @@ export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: Messag
       );
     }
 
-    // For other file types (PDF, documents, videos, etc.)
     return (
       <div key={file.id || index} className="group">
         <a
@@ -257,7 +470,16 @@ export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: Messag
           const isEditing = editingMessageId === message.id;
 
           return (
-            <div key={message.id} className="w-full">
+            <div
+              key={message.id}
+              className="w-full"
+              data-message-id={message.id}
+              ref={(el) => {
+                if (el && observerRef.current) {
+                  observerRef.current.observe(el);
+                }
+              }}
+            >
               {isOwn ? (
                 // ========== TIN NHẮN CỦA MÌNH ==========
                 <div className="flex justify-end mb-4">
@@ -347,7 +569,7 @@ export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: Messag
                       {isHovered && !isEditing && (
                         <div className="absolute -left-24 top-1/2 -translate-y-1/2 flex items-center gap-2 opacity-0 animate-in fade-in-0 duration-300 group-hover:opacity-100">
                           <ActionButton
-                            onClick={(e) => {
+                            onClick={(e: any) => {
                               e.stopPropagation();
                               alert("Tính năng emoji reaction chưa được triển khai");
                             }}
@@ -358,7 +580,7 @@ export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: Messag
                             </svg>
                           </ActionButton>
                           <ActionButton
-                            onClick={(e) => {
+                            onClick={(e: any) => {
                               e.stopPropagation();
                               alert("Tính năng trả lời chưa được triển khai");
                             }}
@@ -369,7 +591,7 @@ export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: Messag
                             </svg>
                           </ActionButton>
                           <ActionButton
-                            onClick={(e) => {
+                            onClick={(e: any) => {
                               e.stopPropagation();
                               setOpenMenuId(openMenuId === message.id ? null : message.id);
                             }}
@@ -421,6 +643,12 @@ export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: Messag
                         </div>
                       )}
                     </div>
+
+                    {/* ✅ Avatar người đọc dưới tin nhắn của mình */}
+                    <ReadersAvatars messageId={message.id} isOwnMessage={true} />
+
+                    {/* ✅ Read Status Indicator cho tin nhắn của mình */}
+                    <ReadStatusIndicator messageId={message.id} isOwnMessage={true} />
 
                     {/* Timestamp */}
                     <div className="text-xs text-gray-500 mt-2 mr-2 font-medium">
@@ -486,7 +714,7 @@ export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: Messag
                         {isHovered && (
                           <div className="absolute -right-24 top-1/2 -translate-y-1/2 flex items-center gap-2 opacity-0 animate-in fade-in-0 duration-300 group-hover:opacity-100">
                             <ActionButton
-                              onClick={(e) => {
+                              onClick={(e: any) => {
                                 e.stopPropagation();
                                 alert("Tính năng emoji reaction chưa được triển khai");
                               }}
@@ -497,7 +725,7 @@ export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: Messag
                               </svg>
                             </ActionButton>
                             <ActionButton
-                              onClick={(e) => {
+                              onClick={(e: any) => {
                                 e.stopPropagation();
                                 alert("Tính năng trả lời chưa được triển khai");
                               }}
@@ -508,7 +736,7 @@ export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: Messag
                               </svg>
                             </ActionButton>
                             <ActionButton
-                              onClick={(e) => {
+                              onClick={(e: any) => {
                                 e.stopPropagation();
                                 setOpenMenuId(openMenuId === message.id ? null : message.id);
                               }}
@@ -563,6 +791,9 @@ export const MessageList = ({ messages, onDeleteMessage, onEditMessage }: Messag
                           </div>
                         )}
                       </div>
+
+                      {/* ✅ Avatar người đọc dưới tin nhắn của người khác (không hiển thị vì logic hiện tại) */}
+                      {/* Có thể thêm logic riêng nếu cần thiết */}
 
                       {/* Timestamp */}
                       <div className="text-xs text-gray-500 mt-2 ml-2 font-medium">

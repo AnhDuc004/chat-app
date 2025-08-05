@@ -4,6 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import data from '@emoji-mart/data'
+import Picker from '@emoji-mart/react'
+
 
 interface MessageInputProps {
   onSendMessage: (content: string, file?: File | null, type?: string) => void;
@@ -120,12 +123,11 @@ export const MessageInput = ({ onSendMessage, placeholder = "Type a message..." 
     setPendingFile(null);
   };
 
-  const emojis = ["😀", "😃", "😄", "😁", "😊", "😍", "🥰", "😘", "😗", "🤗", "🤔", "😎", "👍", "👎", "❤️", "💯", "🎉", "🔥", "💪", "👏", "🙌", "✨", "💖", "😂"];
-
   const handleEmojiSelect = (emoji: string) => {
     setMessage((prev) => prev + emoji);
     textareaRef.current?.focus();
   };
+
 
   return (
     <div className="bg-white border-t border-gray-200 p-4 shadow-lg">
@@ -176,15 +178,16 @@ export const MessageInput = ({ onSendMessage, placeholder = "Type a message..." 
                     <Smile className="h-4 w-4 text-gray-500" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-72 p-3" side="top" align="end">
-                  <div className="grid grid-cols-8 gap-1">
-                    {emojis.map((emoji, index) => (
-                      <Button key={index} variant="ghost" size="sm" className="h-8 w-8 p-0 hover:bg-gray-100 text-lg" onClick={() => handleEmojiSelect(emoji)}>
-                        {emoji}
-                      </Button>
-                    ))}
-                  </div>
+                <PopoverContent className="p-0 w-auto bg-white shadow-md rounded-xl z-50" side="top" align="end">
+                  <Picker
+                    data={data}
+                    theme="light"
+                    onEmojiSelect={(emoji: any) => handleEmojiSelect(emoji.native)}
+                    previewPosition="none"
+                    skinTonePosition="none"
+                  />
                 </PopoverContent>
+
               </Popover>
             </div>
 
